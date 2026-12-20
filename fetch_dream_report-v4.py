@@ -1,18 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-台股夢幻報表 — GitHub Actions 自動抓取腳本 (v3 FinMind 為主版)
-資料來源優先順序：
-1. 主要來源：FinMind REST API (支援歷史區間、財報三表、籌碼與評價)
-   - TaiwanStockInfo (公司名稱 / 產業別)
-   - TaiwanStockPER (PE / PB / 殖利率歷史)
-   - TaiwanStockMonthRevenue (近 12 個月營收與自動算 MoM / YoY)
-   - TaiwanStockBalanceSheet (近 5 季資產負債表、存貨)
-   - TaiwanStockFinancialStatements (損益表 -> 營業利益率、歸屬母公司淨利率、存貨週轉天數)
-   - TaiwanStockCashFlowsStatement (近 4~8 季單季 OCF、ICF、FCF)
-   - TaiwanStockShareholding (外資持股比率)
-   - TaiwanStockInstitutionalInvestorsBuySell (近 20 日三大法人買賣超)
-   - TaiwanStockMarginPurchaseShortSale (融資使用率與餘額)
-2. 補充來源：TWSE OpenAPI (僅補齊實收資本額、主要經營項目與最新評價快照)
+台股夢幻報表 — GitHub Actions 自動抓取腳本 (v4 防 403 熔斷保護版)
+更新重點 (相較於 v3):
+1. 拉長 FinMind 請求間隔至 1.2 秒 (有 Token) / 1.5 秒 (無 Token)，降低短時間突發流量觸發 403/WAF 的風險。
+2. 加入 402 / 403 / 429 熔斷機制 (RateLimitExceeded)：一旦觸發限流或阻擋，立即停止後續所有請求，
+   且絕不覆蓋既有的 data/{stock_id}.json。
+3. 合併更新 manifest.json：未在本輪成功更新的個股會保留原本的紀錄，不會遺失。
+4. 支援環境變數：FINMIND_TOKEN、STOCK_ID、FINMIND_SLEEP_SEC、SKIP_TODAY (設為 1 可跳過今日已更新個股)。
 """
 
 import json
@@ -31,9 +25,17 @@ STOCKS_FILE = Path("stocks.txt")
 DEFAULT_STOCKS = ["1605", "2330", "2327", "2308"]
 
 FINMIND_TOKEN = os.environ.get("FINMIND_TOKEN", "").strip()
+DEFAULT_SLEEP = 1.2 if FINMIND_TOKEN else 1.5
+FINMIND_SLEEP_SEC = float(os.environ.get("FINMIND_SLEEP_SEC", str(DEFAULT_SLEEP)))
+SKIP_TODAY = os.environ.get("SKIP_TODAY", "0").strip() == "1"
+
 START_DATE = (datetime.now() - timedelta(days=540)).strftime("%Y-%m-%d")
 SHORT_START = (datetime.now() - timedelta(days=90)).strftime("%Y-%m-%d")
 INST_START = (datetime.now() - timedelta(days=45)).strftime("%Y-%m-%d")
+
+
+class RateLimitExceeded(RuntimeError):
+    """遇到 FinMind 402/403/429 限流或封鎖時拋出，用於立即熔斷。"""
 
 
 def safe_float(val, default=None):
@@ -65,8 +67,12 @@ def fetch_json(url, params=None, sleep_sec=0.0):
         time.sleep(sleep_sec)
     try:
         resp = requests.get(url, params=params, timeout=25, headers={"User-Agent": "Mozilla/5.0"})
+        if resp.status_code in (402, 403, 429):
+            raise RateLimitExceeded(f"HTTP {resp.status_code} ({url})")
         resp.raise_for_status()
         return resp.json()
+    except RateLimitExceeded:
+        raise
     except Exception as e:
         print(f"[WARN] 請求失敗 ({url}): {e}")
         return None
@@ -80,11 +86,30 @@ def fetch_finmind(dataset, stock_id="", start_date=START_DATE):
         params["start_date"] = start_date
     if FINMIND_TOKEN:
         params["token"] = FINMIND_TOKEN
-    payload = fetch_json(FINMIND_URL, params=params, sleep_sec=0.25 if not FINMIND_TOKEN else 0.05)
-    if not payload:
+
+    if FINMIND_SLEEP_SEC > 0:
+        time.sleep(FINMIND_SLEEP_SEC)
+
+    try:
+        resp = requests.get(FINMIND_URL, params=params, timeout=25, headers={"User-Agent": "Mozilla/5.0"})
+        if resp.status_code in (402, 403, 429):
+            raise RateLimitExceeded(
+                f"FinMind 回傳 HTTP {resp.status_code} ({dataset} / {stock_id or 'ALL'})，觸發熔斷保護。"
+            )
+        resp.raise_for_status()
+        payload = resp.json()
+    except RateLimitExceeded:
+        raise
+    except Exception as e:
+        print(f"[WARN] FinMind 請求例外 ({dataset} / {stock_id or 'ALL'}): {e}")
         return []
-    if payload.get("status") != 200:
-        print(f"[WARN] FinMind {dataset} ({stock_id}) 錯誤: {payload.get('msg')}")
+
+    status = payload.get("status")
+    msg = str(payload.get("msg", ""))
+    if status in (402, 403, 429) or "upper limit" in msg.lower():
+        raise RateLimitExceeded(f"FinMind 額度/權限受限 (status={status}, msg={msg})，觸發熔斷保護。")
+    if status != 200:
+        print(f"[WARN] FinMind {dataset} ({stock_id}) 錯誤: {msg}")
         return []
     return payload.get("data", [])
 
@@ -143,6 +168,18 @@ def calc_auto_score(op_margin, net_margin, yoy_rev, pe, pb):
     return round(max(1.0, min(10.0, score)), 1)
 
 
+def is_already_updated_today(stock_id):
+    p = DATA_DIR / f"{stock_id}.json"
+    if not p.exists():
+        return False
+    today = datetime.now().strftime("%Y-%m-%d")
+    try:
+        old = json.loads(p.read_text(encoding="utf-8"))
+        return str(old.get("updated_at", "")).startswith(today)
+    except Exception:
+        return False
+
+
 def build_stock_report(stock_id, fm_info_map, twse_basic_map, twse_bwibbu_map):
     print(f"=== [FinMind] 處理 {stock_id} ===")
     fm_info = fm_info_map.get(stock_id, {})
@@ -155,7 +192,7 @@ def build_stock_report(stock_id, fm_info_map, twse_basic_map, twse_bwibbu_map):
     paid_in_capital_m = round(cap_raw / 1_000_000, 1) if cap_raw else None
     business_desc = tw_basic.get("主要經營業務") or fm_info.get("industry_category") or ""
 
-    # 2. 抓取 FinMind 各大資料集
+    # 2. 抓取 FinMind 各大資料集 (遇到 402/403/429 會直接向上拋出 RateLimitExceeded，不寫入空殼)
     per_rows = fetch_finmind("TaiwanStockPER", stock_id, START_DATE)
     rev_rows = fetch_finmind("TaiwanStockMonthRevenue", stock_id, START_DATE)
     bs_rows = fetch_finmind("TaiwanStockBalanceSheet", stock_id, START_DATE)
@@ -322,13 +359,37 @@ def build_stock_report(stock_id, fm_info_map, twse_basic_map, twse_bwibbu_map):
     }
 
 
+def load_existing_manifest_map():
+    manifest_path = DATA_DIR / "manifest.json"
+    if not manifest_path.exists():
+        return {}
+    try:
+        data = json.loads(manifest_path.read_text(encoding="utf-8"))
+        return {str(item.get("stock_id")): item for item in data.get("stocks", []) if item.get("stock_id")}
+    except Exception:
+        return {}
+
+
 def main():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     watchlist = load_watchlist()
-    print(f"本次 FinMind 自動更新清單：{watchlist} | Token 已設定: {bool(FINMIND_TOKEN)}")
+    print(
+        f"本次 FinMind 自動更新清單：共 {len(watchlist)} 檔 | "
+        f"Token 已設定: {bool(FINMIND_TOKEN)} | 請求間隔: {FINMIND_SLEEP_SEC}s | SKIP_TODAY: {SKIP_TODAY}"
+    )
 
-    # 全市場一次抓回索引
-    fm_info_list = fetch_finmind("TaiwanStockInfo", start_date="")
+    # 先讀取既有 manifest，確保熔斷時不會洗掉先前成功更新的個股
+    manifest_map = load_existing_manifest_map()
+    updated_count = 0
+    aborted_reason = None
+
+    try:
+        fm_info_list = fetch_finmind("TaiwanStockInfo", start_date="")
+    except RateLimitExceeded as e:
+        print(f"[STOP] 抓取 TaiwanStockInfo 時觸發熔斷：{e}")
+        print("[STOP] 本輪不更新任何檔案，請於 1 小時後或額度重置後再重試。")
+        return
+
     fm_info_map = {str(r.get("stock_id", "")).strip(): r for r in fm_info_list if r.get("stock_id")}
 
     twse_basic_raw = fetch_json(TWSE_BASIC_URL) or []
@@ -337,26 +398,44 @@ def main():
     twse_bwibbu_raw = fetch_json(TWSE_BWIBBU_URL) or []
     twse_bwibbu_map = {str(r.get("Code", "")).strip(): r for r in twse_bwibbu_raw if isinstance(r, dict)}
 
-    manifest_stocks = []
     for sid in watchlist:
-        report = build_stock_report(sid, fm_info_map, twse_basic_map, twse_bwibbu_map)
+        if SKIP_TODAY and is_already_updated_today(sid):
+            print(f"[SKIP] {sid} 今日已更新過，略過。")
+            continue
+        try:
+            report = build_stock_report(sid, fm_info_map, twse_basic_map, twse_bwibbu_map)
+        except RateLimitExceeded as e:
+            aborted_reason = str(e)
+            print(f"[STOP] {aborted_reason}")
+            print(f"[STOP] 已保護 {sid} 的舊檔不被覆蓋，提前結束本輪更新。")
+            break
+
         out_path = DATA_DIR / f"{sid}.json"
         out_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-        manifest_stocks.append({
+        manifest_map[sid] = {
             "stock_id": sid,
             "company_name": report["auto_metrics"]["company_name"],
             "updated_at": report["updated_at"],
             "auto_score": report["auto_metrics"]["auto_score"],
-        })
+        }
+        updated_count += 1
         print(f"  -> 已寫入 {out_path}")
+
+    # 依 watchlist 順序輸出 manifest.json (保留既有紀錄)
+    ordered_stocks = [manifest_map[s] for s in watchlist if s in manifest_map]
+    for s, item in manifest_map.items():
+        if s not in watchlist:
+            ordered_stocks.append(item)
 
     manifest = {
         "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "source_mode": "finmind_primary_github_actions",
-        "stocks": manifest_stocks,
+        "last_run_updated_count": updated_count,
+        "last_run_aborted_reason": aborted_reason,
+        "stocks": ordered_stocks,
     }
     (DATA_DIR / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-    print("manifest.json 更新完成。")
+    print(f"manifest.json 更新完成（本輪更新 {updated_count} 檔）。")
 
 
 if __name__ == "__main__":
