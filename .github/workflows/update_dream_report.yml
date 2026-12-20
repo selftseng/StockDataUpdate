@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       stock_id:
-        description: '額外指定要立刻抓取的股票代號（選填，例如 1605）'
+        description: '額外指定要立刻抓取的股票代號（選填，例如 2330）'
         required: false
         default: ''
 
@@ -29,7 +29,7 @@ jobs:
       - name: Install dependencies
         run: pip install requests
 
-      - name: Run fetch_dream_report-v3.py
+      - name: Run fetch_dream_report-v4.py
         env:
           FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
           STOCK_ID: ${{ github.event.inputs.stock_id }}
