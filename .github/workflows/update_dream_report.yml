@@ -1,0 +1,44 @@
+name: Update Dream Report Data (FinMind)
+
+on:
+  schedule:
+    # 台灣時間平日 18:00 自動執行 (UTC 10:00)
+    - cron: '0 10 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      stock_id:
+        description: '額外指定要立刻抓取的股票代號（選填，例如 1605）'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-finmind-and-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Run fetch_dream_report-v3.py
+        env:
+          FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
+          STOCK_ID: ${{ github.event.inputs.stock_id }}
+        run: python fetch_dream_report-v3.py
+
+      - name: Commit and push updated JSON data
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add data/*.json
+          git diff --staged --quiet || git commit -m "chore: auto-update dream report via FinMind"
+          git push
