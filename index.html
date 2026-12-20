@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台股夢幻報表自動更新工具 (GitHub Actions 自動抓取版)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --navy: #1B365D;
+      --slate: #335C67;
+      --bg: #F4F7FA;
+      --card: #FFFFFF;
+      --border: #D6DFE8;
+      --text: #1E293B;
+      --muted: #64748B;
+      --auto-bg: #EBF5FB;
+      --auto-text: #1B4F72;
+      --manual-bg: #FFF9DB;
+      --manual-border: #EAB308;
+      --good: #0F766E;
+      --warn: #B45309;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 40px;
+    }
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    header h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: 0.3px; }
+    header .subtitle { font-size: 0.82rem; color: #CBD5E1; margin-top: 2px; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .toolbar select, .toolbar input {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      font-size: 0.9rem;
+    }
+    .btn {
+      padding: 7px 14px;
+      border-radius: 6px;
+      border: none;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-primary { background: #38BDF8; color: #0F172A; }
+    .btn-secondary { background: #E2E8F0; color: #1E293B; }
+    .btn-save { background: var(--slate); color: #fff; }
+    .container { max-width: 1280px; margin: 18px auto; padding: 0 16px; }
+    .status-banner {
+      background: #E0F2FE;
+      border: 1px solid #BAE6FD;
+      color: #0C4A6E;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 6px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      padding: 8px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-radius: 6px 6px 0 0;
+    }
+    .tab-btn.active {
+      background: var(--navy);
+      color: #fff;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .badge-auto { background: var(--auto-bg); color: var(--auto-text); border: 1px solid #AED6F1; }
+    .badge-manual { background: var(--manual-bg); color: #854D0E; border: 1px solid #FDE047; }
+    .info-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .info-item .label { font-size: 0.78rem; color: var(--muted); }
+    .info-item .val { font-size: 1rem; font-weight: 700; color: var(--navy); margin-top: 2px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--slate);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .kpi-card .k-title { font-size: 0.8rem; color: var(--muted); }
+    .kpi-card .k-value { font-size: 1.5rem; font-weight: 800; color: var(--navy); margin: 4px 0; }
+    .kpi-card .k-sub { font-size: 0.76rem; color: var(--muted); }
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card.full-width {
+      grid-column: 1 / -1;
+    }
+    .card h3 {
+      font-size: 0.98rem;
+      color: var(--navy);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .chart-box { position: relative; height: 240px; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+    .field input, .field textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+    }
+    .field.auto input {
+      background: #F1F5F9;
+      color: #334155;
+      border-color: #CBD5E1;
+    }
+    .field.manual input, .field.manual textarea {
+      background: var(--manual-bg);
+      border-color: #FACC15;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th {
+      background: var(--navy);
+      color: #fff;
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+    }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .log-box {
+      background: #0F172A;
+      color: #E2E8F0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+      padding: 12px;
+      border-radius: 8px;
+      height: 300px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+    @media (max-width: 640px) {
+      .chart-grid { grid-template-columns: 1fr; }
+      header { padding: 14px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>台股夢幻報表自動更新工具 (Web v3)</h1>
+      <div class="subtitle">主要來源：FinMind API × GitHub Actions 每日自動抓取（免手動填寫）</div>
+    </div>
+    <div class="toolbar">
+      <select id="stockSelect" title="從 GitHub Actions 清單切換">
+        <option value="1605">1605 華新</option>
+        <option value="2330">2330 台積電</option>
+        <option value="2327">2327 國巨</option>
+        <option value="2308">2308 台達電</option>
+      </select>
+      <input id="stockIdInput" type="text" value="1605" style="width:86px" placeholder="代號" />
+      <button class="btn btn-primary" onclick="loadStockData(document.getElementById('stockIdInput').value.trim())">載入最新自動數據</button>
+      <button class="btn btn-secondary" onclick="exportCSV()">匯出 CSV</button>
+      <button class="btn btn-secondary" onclick="exportJSON()">匯出 JSON</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="status-banner" id="statusBanner">
+      <span id="statusText">初始化中，準備讀取 ./data/manifest.json...</span>
+      <span id="updatedAtText" style="font-weight:600;"></span>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="dashboard">總覽儀表板</button>
+      <button class="tab-btn" data-tab="fields">自動抓取欄位 &amp; 主觀覆寫</button>
+      <button class="tab-btn" data-tab="preview">報表數據預覽</button>
+      <button class="tab-btn" data-tab="log">更新紀錄與日誌</button>
+    </div>
+
+    <!-- Tab 1: Dashboard -->
+    <div id="dashboard" class="tab-panel active">
+      <div class="info-bar">
+        <div class="info-item">
+          <div class="label">股票代號 / 公司名稱 <span class="badge badge-auto">AUTO</span></div>
+          <div class="val" id="infoCompany">1605 華新</div>
+        </div>
+        <div class="info-item">
+          <div class="label">實收資本額 (百萬元) <span class="badge badge-auto">AUTO</span></div>
+          <div class="val" id="infoCapital">34,313</div>
+        </div>
+        <div class="info-item">
+          <div class="label">主要經營項目 <span class="badge badge-auto">AUTO</span></div>
+          <div class="val" id="infoBusiness" style="font-size:0.88rem;font-weight:600;">電線電纜、不銹鋼及特殊鋼之生產與銷售</div>
+        </div>
+        <div class="info-item">
+          <div class="label">綜合評分 (優先顯示手動覆寫)</div>
+          <div class="val" id="infoScore">6.2 / 10</div>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="k-title">參考本益比 (PE) <span class="badge badge-auto">AUTO</span></div>
+          <div class="k-value" id="kpiPE">10.1</div>
+          <div class="k-sub" id="kpiPBSub">PB: — | 殖利率: —</div>
+        </div>
+        <div class="kpi-card">
+          <div class="k-title">外資持股比率 (%) <span class="badge badge-auto">AUTO</span></div>
+          <div class="k-value" id="kpiForeign">—</div>
+          <div class="k-sub" id="kpiMarginSub">融資使用率: —</div>
+        </div>
+        <div class="kpi-card">
+          <div class="k-title">營業利益率 / 淨利率 <span class="badge badge-auto">AUTO</span></div>
+          <div class="k-value" id="kpiOpMargin">—</div>
+          <div class="k-sub" id="kpiNetMarginSub">歸屬母公司淨利率: —</div>
+        </div>
+        <div class="kpi-card">
+          <div class="k-title">存貨週轉天數 <span class="badge badge-auto">AUTO</span></div>
+          <div class="k-value" id="kpiInvDays">—</div>
+          <div class="k-sub" id="kpiRevYoySub">最新單月營收 YoY: —</div>
+        </div>
+      </div>
+
+      <div class="chart-grid">
+        <div class="card">
+          <h3>資產總計趨勢 (千元) <span class="badge badge-auto">AUTO</span></h3>
+          <div class="chart-box"><canvas id="assetsChart"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>近月營收與 YoY (%) <span class="badge badge-auto">AUTO</span></h3>
+          <div class="chart-box"><canvas id="revenueChart"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>PE / PB 評價走勢 <span class="badge badge-auto">AUTO</span></h3>
+          <div class="chart-box"><canvas id="pepbChart"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>近 20 日三大法人買賣超 (張) <span class="badge badge-auto">AUTO</span></h3>
+          <div class="chart-box"><canvas id="instChart"></canvas></div>
+        </div>
+        <div class="card full-width">
+          <h3>單季自由現金流量 (千元) <span class="badge badge-auto">FINMIND AUTO</span></h3>
+          <div class="chart-box"><canvas id="cfChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Auto Fields & Manual Overrides -->
+    <div id="fields" class="tab-panel">
+      <div class="card">
+        <h3>
+          <span>由 GitHub Actions 自動抓取之欄位（FinMind 為主 / TWSE 補基本資料）</span>
+          <span class="badge badge-auto">唯讀 AUTO — 每日 18:00 自動更新</span>
+        </h3>
+        <div class="form-grid" id="autoFieldsGrid"></div>
+      </div>
+
+      <div class="card">
+        <h3>
+          <span>主觀研究與手動覆寫區</span>
+          <span class="badge badge-manual">MANUAL — 儲存在瀏覽器 localStorage</span>
+        </h3>
+        <div class="form-grid">
+          <div class="field manual">
+            <label>主觀綜合評分覆寫 (0~10，留空則採用系統自動評分)</label>
+            <input type="number" step="0.1" min="0" max="10" id="ov_score" placeholder="留空使用 AUTO 評分" />
+          </div>
+          <div class="field manual">
+            <label>合理目標本益比 (PE)</label>
+            <input type="number" step="0.5" id="ov_target_pe" placeholder="例如 15" />
+          </div>
+          <div class="field manual" style="grid-column: 1 / -1;">
+            <label>分析師備註 / 投資論點</label>
+            <textarea id="ov_notes" rows="3" placeholder="輸入基本面催化劑、產業觀察或風險提醒..."></textarea>
+          </div>
+        </div>
+        <div style="margin-top:12px; display:flex; gap:8px;">
+          <button class="btn btn-save" onclick="saveOverrides()">儲存主觀覆寫</button>
+          <button class="btn btn-secondary" onclick="clearOverrides()">清除此股覆寫</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Preview Table -->
+    <div id="preview" class="tab-panel">
+      <div class="card">
+        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:10px; align-items:center;">
+          <select id="catFilter" onchange="renderPreviewTable()" style="padding:6px 10px;border-radius:6px;border:1px solid var(--border);">
+            <option value="ALL">全部分類</option>
+            <option value="AUTO指標">AUTO指標</option>
+            <option value="月營收">月營收</option>
+            <option value="資產負債表">資產負債表</option>
+            <option value="自由現金流量">自由現金流量</option>
+          </select>
+          <input id="kwFilter" oninput="renderPreviewTable()" placeholder="關鍵字搜尋..." style="padding:6px 10px;border-radius:6px;border:1px solid var(--border);min-width:200px;" />
+        </div>
+        <div style="max-height:460px; overflow:auto;">
+          <table>
+            <thead>
+              <tr><th>分類</th><th>指標 / 科目</th><th>期間</th><th style="text-align:right;">數值</th></tr>
+            </thead>
+            <tbody id="previewBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 4: Log -->
+    <div id="log" class="tab-panel">
+      <div class="card">
+        <h3>自動抓取日誌與說明</h3>
+        <div class="log-box" id="logBox"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const AUTO_FIELD_DEFS = [
+      { key: "company_name", label: "公司名稱" },
+      { key: "paid_in_capital_m", label: "實收資本額 (百萬元)" },
+      { key: "business_desc", label: "主要經營項目" },
+      { key: "auto_score", label: "系統自動綜合評分 (0~10)" },
+      { key: "pe", label: "參考本益比 (PE)" },
+      { key: "pb", label: "參考股價淨值比 (PB)" },
+      { key: "dividend_yield", label: "殖利率 (%)" },
+      { key: "foreign_pct", label: "外資持股比率 (%)" },
+      { key: "margin_ratio", label: "融資使用率 (%)" },
+      { key: "inventory_days", label: "存貨週轉天數 (天)" },
+      { key: "operating_margin", label: "營業利益率 (%)" },
+      { key: "net_margin", label: "歸屬母公司稅後淨利率 (%)" },
+      { key: "latest_rev_yoy", label: "最新單月營收 YoY (%)" },
+    ];
+
+    const FALLBACK_SAMPLE = {
+      stock_id: "1605",
+      updated_at: "範例離線資料（部署至 GitHub Pages 後自動讀取 data/1605.json）",
+      source_mode: "offline_sample",
+      auto_metrics: {
+        company_name: "華新",
+        paid_in_capital_m: 34313,
+        business_desc: "電線電纜、不銹鋼及特殊鋼之生產與銷售",
+        auto_score: 6.2,
+        pe: 10.1,
+        pb: 1.05,
+        dividend_yield: 3.2,
+        foreign_pct: 22.8,
+        margin_ratio: 11.4,
+        inventory_days: 78.5,
+        operating_margin: 4.8,
+        net_margin: 6.1,
+        latest_rev_yoy: 8.4,
+      },
+      inst_summary_20d: { foreign_net_lots: 12450, trust_net_lots: 680, dealer_net_lots: -420 },
+      revenue_12m: [
+        { period: "2026/06", revenue_k: 14820000, mom_pct: 2.1, yoy_pct: 5.4 },
+        { period: "2026/07", revenue_k: 15100000, mom_pct: 1.9, yoy_pct: 6.2 },
+        { period: "2026/08", revenue_k: 14650000, mom_pct: -3.0, yoy_pct: 3.1 },
+        { period: "2026/09", revenue_k: 15380000, mom_pct: 5.0, yoy_pct: 7.5 },
+        { period: "2026/10", revenue_k: 15690000, mom_pct: 2.0, yoy_pct: 9.0 },
+        { period: "2026/11", revenue_k: 15920000, mom_pct: 1.5, yoy_pct: 8.4 },
+      ],
+      assets_trend: [
+        { date: "Q-4", total_assets_k: 151564006, total_liab_k: 60000000, inventory_k: 21080535, cash_k: 11944408 },
+        { date: "Q-3", total_assets_k: 161582718, total_liab_k: 62000000, inventory_k: 25378613, cash_k: 9749037 },
+        { date: "Q-2", total_assets_k: 174193359, total_liab_k: 65000000, inventory_k: 29745495, cash_k: 5771493 },
+        { date: "Q-1", total_assets_k: 175668336, total_liab_k: 68000000, inventory_k: 29122823, cash_k: 10387581 },
+        { date: "最新季", total_assets_k: 183000000, total_liab_k: 70000000, inventory_k: 29122823, cash_k: 10387581 },
+      ],
+      bs_latest: [
+        { name: "現金及約當現金", date: "最新季", value_k: 10387581 },
+        { name: "應收帳款及票據合計", date: "最新季", value_k: 13673100 },
+        { name: "存貨", date: "最新季", value_k: 29122823 },
+        { name: "採用權益法之投資", date: "最新季", value_k: 39451117 },
+        { name: "不動產、廠房及設備", date: "最新季", value_k: 41474488 },
+        { name: "資產總計", date: "最新季", value_k: 183000000 },
+      ],
+      pe_pb_band: [
+        { date: "T-5", pe: 9.8, pb: 1.01 },
+        { date: "T-4", pe: 10.2, pb: 1.04 },
+        { date: "T-3", pe: 10.6, pb: 1.08 },
+        { date: "T-2", pe: 10.0, pb: 1.02 },
+        { date: "T-1", pe: 10.3, pb: 1.06 },
+        { date: "最新", pe: 10.1, pb: 1.05 },
+      ],
+      cf_summary: [
+        { date: "Q-3", ocf_k: 2800000, icf_k: -1900000, fcf_k: 900000 },
+        { date: "Q-2", ocf_k: 3150000, icf_k: -2100000, fcf_k: 1050000 },
+        { date: "Q-1", ocf_k: 2400000, icf_k: -1650000, fcf_k: 750000 },
+        { date: "最新季", ocf_k: 3420000, icf_k: -1800000, fcf_k: 1620000 },
+      ],
+    };
+
+    let currentReport = FALLBACK_SAMPLE;
+    let charts = {};
+
+    function logMsg(msg) {
+      const box = document.getElementById("logBox");
+      const ts = new Date().toTimeString().slice(0, 8);
+      box.textContent += `[${ts}] ${msg}\n`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function fmtNum(v, digits = 0) {
+      if (v === null || v === undefined || v === "" || Number.isNaN(Number(v))) return "—";
+      return Number(v).toLocaleString("zh-Hant", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    }
+
+    function getOverrides(stockId) {
+      try {
+        const all = JSON.parse(localStorage.getItem("dream_report_overrides_v2") || "{}");
+        return all[stockId] || {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveOverrides() {
+      const sid = currentReport.stock_id;
+      const all = JSON.parse(localStorage.getItem("dream_report_overrides_v2") || "{}");
+      all[sid] = {
+        score: document.getElementById("ov_score").value.trim(),
+        target_pe: document.getElementById("ov_target_pe").value.trim(),
+        notes: document.getElementById("ov_notes").value.trim(),
+      };
+      localStorage.setItem("dream_report_overrides_v2", JSON.stringify(all));
+      renderAll();
+      logMsg(`已儲存 ${sid} 的主觀覆寫至 localStorage。`);
+    }
+
+    function clearOverrides() {
+      const sid = currentReport.stock_id;
+      const all = JSON.parse(localStorage.getItem("dream_report_overrides_v2") || "{}");
+      delete all[sid];
+      localStorage.setItem("dream_report_overrides_v2", JSON.stringify(all));
+      loadOverridesToForm(sid);
+      renderAll();
+      logMsg(`已清除 ${sid} 的主觀覆寫。`);
+    }
+
+    function loadOverridesToForm(sid) {
+      const ov = getOverrides(sid);
+      document.getElementById("ov_score").value = ov.score || "";
+      document.getElementById("ov_target_pe").value = ov.target_pe || "";
+      document.getElementById("ov_notes").value = ov.notes || "";
+    }
+
+    async function loadManifest() {
+      try {
+        const resp = await fetch("./data/manifest.json?t=" + Date.now());
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        const manifest = await resp.json();
+        const sel = document.getElementById("stockSelect");
+        sel.innerHTML = "";
+        (manifest.stocks || []).forEach(s => {
+          const opt = document.createElement("option");
+          opt.value = s.stock_id;
+          opt.textContent = `${s.stock_id} ${s.company_name || ""}`;
+          sel.appendChild(opt);
+        });
+        logMsg(`成功讀取 manifest.json，共 ${manifest.stocks.length} 檔股票。`);
+        if (manifest.stocks && manifest.stocks.length > 0) {
+          await loadStockData(manifest.stocks[0].stock_id);
+        }
+      } catch (e) {
+        logMsg(`無法讀取 ./data/manifest.json (${e.message})，改用內建範例資料。部署到 GitHub Pages 並執行 Actions 後將自動切換為即時 JSON。`);
+        currentReport = FALLBACK_SAMPLE;
+        renderAll();
+      }
+    }
+
+    async function loadStockData(stockId) {
+      if (!stockId) return;
+      document.getElementById("stockIdInput").value = stockId;
+      document.getElementById("statusText").textContent = `正在載入 ${stockId} 的自動更新數據...`;
+      try {
+        const resp = await fetch(`./data/${stockId}.json?t=` + Date.now());
+        if (!resp.ok) throw new Error("找不到 ./data/" + stockId + ".json");
+        currentReport = await resp.json();
+        document.getElementById("statusText").textContent = `已載入 GitHub Actions 自動更新數據：${stockId} ${currentReport.auto_metrics.company_name}`;
+        logMsg(`成功載入 ./data/${stockId}.json（更新時間：${currentReport.updated_at}）`);
+      } catch (e) {
+        logMsg(`讀取 ./data/${stockId}.json 失敗：${e.message}。提示：可在 GitHub Actions 手動輸入代號 ${stockId} 觸發 workflow_dispatch。`);
+        if (stockId === "1605") {
+          currentReport = FALLBACK_SAMPLE;
+          document.getElementById("statusText").textContent = "目前顯示 1605 內建範例資料（請部署 GitHub Actions 取得即時資料）";
+        } else {
+          document.getElementById("statusText").textContent = `尚未找到 ${stockId}.json — 請於 GitHub Actions 新增至 stocks.txt 或手動觸發抓取`;
+        }
+      }
+      loadOverridesToForm(currentReport.stock_id);
+      renderAll();
+    }
+
+    function renderAutoFieldsGrid() {
+      const m = currentReport.auto_metrics || {};
+      const grid = document.getElementById("autoFieldsGrid");
+      grid.innerHTML = AUTO_FIELD_DEFS.map(def => {
+        const val = m[def.key] === null || m[def.key] === undefined ? "—" : m[def.key];
+        return `<div class="field auto">
+          <label>${def.label}</label>
+          <input type="text" readonly value="${String(val).replace(/"/g, '&quot;')}" />
+        </div>`;
+      }).join("");
+    }
+
+    function renderPreviewTable() {
+      const cat = document.getElementById("catFilter").value;
+      const kw = document.getElementById("kwFilter").value.trim().toLowerCase();
+      const rows = [];
+      const m = currentReport.auto_metrics || {};
+      AUTO_FIELD_DEFS.forEach(d => {
+        rows.push({ cat: "AUTO指標", name: d.label, period: currentReport.updated_at.slice(0, 10), val: m[d.key] ?? "—" });
+      });
+      (currentReport.revenue_12m || []).forEach(r => {
+        rows.push({ cat: "月營收", name: `單月營收 (千元) / YoY ${r.yoy_pct ?? "—"}%`, period: r.period, val: fmtNum(r.revenue_k) });
+      });
+      (currentReport.bs_latest || []).forEach(r => {
+        rows.push({ cat: "資產負債表", name: r.name + " (千元)", period: r.date, val: fmtNum(r.value_k) });
+      });
+      (currentReport.cf_summary || []).forEach(r => {
+        rows.push({ cat: "自由現金流量", name: "自由現金流量 FCF (千元)", period: r.date, val: fmtNum(r.fcf_k) });
+      });
+
+      const filtered = rows.filter(r => (cat === "ALL" || r.cat === cat) && (!kw || r.name.toLowerCase().includes(kw) || r.cat.toLowerCase().includes(kw)));
+      document.getElementById("previewBody").innerHTML = filtered.map(r =>
+        `<tr><td>${r.cat}</td><td>${r.name}</td><td>${r.period}</td><td class="num">${r.val}</td></tr>`
+      ).join("");
+    }
+
+    function destroyChart(id) {
+      if (charts[id]) { charts[id].destroy(); }
+    }
+
+    function renderCharts() {
+      // 1. Assets Trend
+      destroyChart("assets");
+      const at = currentReport.assets_trend || [];
+      charts.assets = new Chart(document.getElementById("assetsChart"), {
+        type: "bar",
+        data: {
+          labels: at.map(x => x.date),
+          datasets: [
+            { label: "資產總計", data: at.map(x => x.total_assets_k), backgroundColor: "#1B365D" },
+            { label: "存貨", data: at.map(x => x.inventory_k), backgroundColor: "#6497B1" },
+          ],
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
+      });
+
+      // 2. Revenue
+      destroyChart("revenue");
+      const rv = currentReport.revenue_12m || [];
+      charts.revenue = new Chart(document.getElementById("revenueChart"), {
+        type: "bar",
+        data: {
+          labels: rv.map(x => x.period),
+          datasets: [
+            { label: "月營收 (千元)", data: rv.map(x => x.revenue_k), backgroundColor: "#335C67", yAxisID: "y" },
+            { label: "YoY (%)", data: rv.map(x => x.yoy_pct), type: "line", borderColor: "#D97706", backgroundColor: "#D97706", tension: 0.25, yAxisID: "y1" },
+          ],
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom" } },
+          scales: {
+            y: { position: "left" },
+            y1: { position: "right", grid: { drawOnChartArea: false } },
+          },
+        },
+      });
+
+      // 3. PE / PB Band
+      destroyChart("pepb");
+      const pb = currentReport.pe_pb_band || [];
+      charts.pepb = new Chart(document.getElementById("pepbChart"), {
+        type: "line",
+        data: {
+          labels: pb.map(x => x.date),
+          datasets: [
+            { label: "PE", data: pb.map(x => x.pe), borderColor: "#1B365D", tension: 0.2, yAxisID: "y" },
+            { label: "PB", data: pb.map(x => x.pb), borderColor: "#0F766E", tension: 0.2, yAxisID: "y1" },
+          ],
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom" } },
+          scales: { y: { position: "left" }, y1: { position: "right", grid: { drawOnChartArea: false } } },
+        },
+      });
+
+      // 4. Institutional Net Lots
+      destroyChart("inst");
+      const ins = currentReport.inst_summary_20d || { foreign_net_lots: 0, trust_net_lots: 0, dealer_net_lots: 0 };
+      const vals = [ins.foreign_net_lots, ins.trust_net_lots, ins.dealer_net_lots];
+      charts.inst = new Chart(document.getElementById("instChart"), {
+        type: "bar",
+        data: {
+          labels: ["外資", "投信", "自營商"],
+          datasets: [{
+            label: "近 20 日買賣超 (張)",
+            data: vals,
+            backgroundColor: vals.map(v => v >= 0 ? "#0F766E" : "#B91C1C"),
+          }],
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
+      });
+
+      // 5. Quarterly Free Cash Flow (OCF, ICF, FCF)
+      destroyChart("cf");
+      const cf = currentReport.cf_summary || [];
+      charts.cf = new Chart(document.getElementById("cfChart"), {
+        type: "bar",
+        data: {
+          labels: cf.map(x => x.date),
+          datasets: [
+            { label: "營業現金流 (OCF)", data: cf.map(x => x.ocf_k), backgroundColor: "#1B365D", order: 2 },
+            { label: "投資現金流 (ICF)", data: cf.map(x => x.icf_k), backgroundColor: "#B91C1C", order: 2 },
+            { label: "自由現金流量 (FCF)", data: cf.map(x => x.fcf_k), type: "line", borderColor: "#0F766E", backgroundColor: "#0F766E", borderWidth: 2.5, pointRadius: 4, tension: 0.25, order: 1 },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "bottom" },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${fmtNum(ctx.raw)} 千元`,
+              },
+            },
+          },
+          scales: {
+            y: {
+              ticks: {
+                callback: (val) => Number(val).toLocaleString("zh-Hant"),
+              },
+            },
+          },
+        },
+      });
+    }
+
+    function renderAll() {
+      const m = currentReport.auto_metrics || {};
+      const ov = getOverrides(currentReport.stock_id);
+      const displayScore = ov.score ? `${ov.score} / 10 (手動)` : `${m.auto_score ?? "—"} / 10 (自動)`;
+
+      document.getElementById("updatedAtText").textContent = `更新時間：${currentReport.updated_at}`;
+      document.getElementById("infoCompany").textContent = `${currentReport.stock_id} ${m.company_name || ""}`;
+      document.getElementById("infoCapital").textContent = fmtNum(m.paid_in_capital_m, 0);
+      document.getElementById("infoBusiness").textContent = m.business_desc || "—";
+      document.getElementById("infoScore").textContent = displayScore;
+
+      document.getElementById("kpiPE").textContent = fmtNum(m.pe, 2);
+      document.getElementById("kpiPBSub").textContent = `PB: ${fmtNum(m.pb, 2)} | 殖利率: ${m.dividend_yield !== null && m.dividend_yield !== undefined ? fmtNum(m.dividend_yield, 2) + "%" : "—"}`;
+      document.getElementById("kpiForeign").textContent = m.foreign_pct !== null && m.foreign_pct !== undefined ? fmtNum(m.foreign_pct, 2) + "%" : "—";
+      document.getElementById("kpiMarginSub").textContent = `融資使用率: ${m.margin_ratio !== null && m.margin_ratio !== undefined ? fmtNum(m.margin_ratio, 2) + "%" : "—"}`;
+      document.getElementById("kpiOpMargin").textContent = m.operating_margin !== null && m.operating_margin !== undefined ? fmtNum(m.operating_margin, 2) + "%" : "—";
+      document.getElementById("kpiNetMarginSub").textContent = `歸屬母公司淨利率: ${m.net_margin !== null && m.net_margin !== undefined ? fmtNum(m.net_margin, 2) + "%" : "—"}`;
+      document.getElementById("kpiInvDays").textContent = m.inventory_days !== null && m.inventory_days !== undefined ? fmtNum(m.inventory_days, 1) + " 天" : "—";
+      document.getElementById("kpiRevYoySub").textContent = `最新單月營收 YoY: ${m.latest_rev_yoy !== null && m.latest_rev_yoy !== undefined ? fmtNum(m.latest_rev_yoy, 2) + "%" : "—"}`;
+
+      renderAutoFieldsGrid();
+      renderPreviewTable();
+      renderCharts();
+    }
+
+    function exportCSV() {
+      const m = currentReport.auto_metrics || {};
+      const lines = [["分類", "欄位", "數值"]];
+      AUTO_FIELD_DEFS.forEach(d => lines.push(["AUTO", d.label, m[d.key] ?? ""]));
+      const csv = "\uFEFF" + lines.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `dream_report_${currentReport.stock_id}.csv`;
+      a.click();
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(currentReport, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `dream_report_${currentReport.stock_id}.json`;
+      a.click();
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    document.getElementById("stockSelect").addEventListener("change", (e) => {
+      loadStockData(e.target.value);
+    });
+
+    loadManifest();
+  </script>
+</body>
+</html>
