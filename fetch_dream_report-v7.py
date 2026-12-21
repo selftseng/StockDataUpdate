@@ -1,17 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-台股夢幻報表 — GitHub Actions 自動抓取腳本 (v6 完整四大財報表 + 增量快取 + 防 403 熔斷版)
+台股夢幻報表 — GitHub Actions 自動抓取腳本 (v7 股價量/獲利三率/ROE&ROA/存貨週轉 + 增量快取 + 防 403 熔斷版)
 
-相較於 v5 的新增重點：
-1. 預設觀察清單更新為使用者指定的 48 檔個股。
-2. 修正 group_by_date()：同時索引 FinMind 的英文代碼 (type) 與中文名稱 (origin_name)，
-   解決「資產總計與存貨趨勢」因科目名稱差異出現 0 或空白的問題。
-3. 新增完整財務報表矩陣輸出 (financial_statements)，供 Web GUI 直接渲染表格：
-   - income_quarterly：季度損益表（近 8 季，單位：千元）
-   - income_annual：年度損益表（依同年度各季加總，自動標註未滿 4 季者為 YTD，單位：千元）
-   - balance_sheet：資產負債表（近 6 季，單位：千元）
-   - cash_flow：現金流量表（近 6 季，單位：千元）
-4. 完整保留 v5 增量快取 (cache_meta) 與 v4 的 402/403/429 熔斷保護機制。
+相較於 v6 的新增重點：
+1. 新增日股價與成交量 (price_volume_history)：使用 FinMind TaiwanStockPrice，依 cache_meta.last_price_date 增量抓取，保留近 120 個交易日。
+2. 新增季度毛利率 / 營益率 / 淨利率趨勢 (profitability_trend，近 8 季)。
+3. 新增單季 ROE / ROA 趨勢 (roe_roa_trend，近 8 季，單位 %)。
+4. 新增季度存貨金額與存貨週轉天數趨勢 (inventory_trend，近 8 季)。
+5. 自動偵測舊版 JSON 是否缺少上述欄位，缺少時自動補齊。
 """
 
 import json
@@ -26,7 +22,7 @@ TWSE_BASIC_URL = "https://openapi.twse.com.tw/v1/opendata/t187ap03_L"
 TWSE_BWIBBU_URL = "https://openapi.twse.com.tw/v1/exchangeReport/BWIBBU_ALL"
 
 DATA_DIR = Path("data")
-STOCKS_FILE = Path("stocks-v2.txt")
+STOCKS_FILE = Path("stocks.txt")
 STOCK_INFO_CACHE = DATA_DIR / "stock_info_cache.json"
 DEFAULT_STOCKS = ["3017", "3324", "2383", "6274", "2368", "3037", "3715", "2059", "8210", "3533", "2308", "2301", "1519", "1503", "1513", "1514", "2357", "3008", "2327", "2492", "3026", "6173", "2478", "2472", "2375", "6449", "2634", "8033", "5222", "1301", "1303", "1326", "6505", "2002", "1101", "1216", "2912", "2207", "2603", "2609", "2618", "1476", "1477", "9921", "2049", "1590", "1536", "4576"]
 
@@ -38,9 +34,9 @@ INFO_CACHE_DAYS = int(os.environ.get("INFO_CACHE_DAYS", "7"))
 
 TODAY = datetime.now()
 TODAY_STR = TODAY.strftime("%Y-%m-%d")
-# 拉長至約 3 年 (1100 天) 以便彙整多年度損益表
 FS_START_DATE = (TODAY - timedelta(days=1100)).strftime("%Y-%m-%d")
 START_DATE = (TODAY - timedelta(days=540)).strftime("%Y-%m-%d")
+PRICE_START = (TODAY - timedelta(days=200)).strftime("%Y-%m-%d")
 SHORT_START = (TODAY - timedelta(days=90)).strftime("%Y-%m-%d")
 INST_START = (TODAY - timedelta(days=45)).strftime("%Y-%m-%d")
 
@@ -213,7 +209,6 @@ def upsert_list(existing, new_items, key_name, max_len):
 
 
 def group_by_date(rows, date_key="date"):
-    """同時以 FinMind 英文代碼 (type) 與中文名稱 (origin_name) 索引，避免科目對映失誤。"""
     if not rows:
         return {}, []
     dates = sorted({r.get(date_key, "") for r in rows if r.get(date_key)})
@@ -243,14 +238,12 @@ def find_metric(mapping, keywords):
 
 
 def build_statement_matrix(rows, max_periods=6, divide_by_1000=True, skip_eps_div=True):
-    """將 FinMind 財報長表轉為前端易渲染的矩陣：{"periods": [...], "rows": [{"type": ..., "name": ..., "values": [...]}]}"""
     if not rows:
         return {"periods": [], "rows": []}
     all_dates = sorted({r.get("date", "") for r in rows if r.get("date")})
     periods = all_dates[-max_periods:]
     period_set = set(periods)
 
-    # 維持 FinMind 原始科目出現順序
     item_order = []
     seen = set()
     value_map = {}
@@ -283,13 +276,12 @@ def build_statement_matrix(rows, max_periods=6, divide_by_1000=True, skip_eps_di
 
 
 def build_annual_income_matrix(is_rows, max_years=4):
-    """將季度損益表依年度彙總為年度損益表；未滿 4 季之年度會標註 (Q1-Qx)。"""
     if not is_rows:
         return {"periods": [], "rows": []}
     by_year_dates = {}
     item_order = []
     seen = set()
-    raw_map = {}  # key -> year -> sum
+    raw_map = {}
 
     for r in is_rows:
         d = str(r.get("date", ""))
@@ -366,6 +358,70 @@ def calc_auto_score(op_margin, net_margin, yoy_rev, pe, pb):
     return round(max(1.0, min(10.0, score)), 1)
 
 
+def compute_quarterly_trends(is_by_date, is_dates, bs_by_date, bs_dates):
+    """從損益表與資產負債表計算：
+    - profitability_trend: 季度毛利率 / 營益率 / 淨利率 (%)
+    - roe_roa_trend: 單季 ROE / ROA (%)
+    - inventory_trend: 存貨金額 (千元) 與 存貨週轉天數 (天)
+    """
+    prof_trend = []
+    roe_roa_trend = []
+    inv_trend = []
+
+    for d in is_dates[-8:]:
+        ism = is_by_date.get(d, {})
+        bsm = bs_by_date.get(d, {})
+
+        rev_q = find_metric(ism, ["Revenue", "營業收入合計", "營業收入"])
+        cogs = find_metric(ism, ["CostOfGoodsSold", "營業成本合計", "營業成本"])
+        gross = find_metric(ism, ["GrossProfit", "營業毛利（毛損）淨額", "營業毛利淨額", "營業毛利"])
+        if gross is None and rev_q is not None and cogs is not None:
+            gross = rev_q - cogs
+        op_inc = find_metric(ism, ["OperatingIncome", "營業利益（損失）", "營業利益"])
+        net_inc_parent = find_metric(ism, ["EquityAttributableToOwnersOfParent", "歸屬於母公司", "IncomeAfterTaxes", "本期淨利（淨損）", "本期淨利"])
+        net_inc_total = find_metric(ism, ["IncomeAfterTaxes", "本期淨利（淨損）", "本期淨利"]) or net_inc_parent
+
+        gm = om = nm = None
+        if rev_q and rev_q != 0:
+            if gross is not None:
+                gm = round((gross / rev_q) * 100.0, 2)
+            if op_inc is not None:
+                om = round((op_inc / rev_q) * 100.0, 2)
+            if net_inc_parent is not None:
+                nm = round((net_inc_parent / rev_q) * 100.0, 2)
+
+        prof_trend.append({
+            "date": d,
+            "gross_margin": gm,
+            "operating_margin": om,
+            "net_margin": nm,
+        })
+
+        total_assets = find_metric(bsm, ["TotalAssets", "資產總計", "資產總額", "資產合計"])
+        total_equity = find_metric(bsm, ["EquityAttributableToOwnersOfParent", "TotalEquity", "Equity", "歸屬於母公司業主之權益合計", "權益總計", "權益總額"])
+        roe = roa = None
+        if total_equity and total_equity != 0 and net_inc_parent is not None:
+            roe = round((net_inc_parent / total_equity) * 100.0, 2)
+        if total_assets and total_assets != 0 and net_inc_total is not None:
+            roa = round((net_inc_total / total_assets) * 100.0, 2)
+        roe_roa_trend.append({
+            "date": d,
+            "roe_pct": roe,
+            "roa_pct": roa,
+        })
+
+        inv_val = find_metric(bsm, ["Inventories", "存貨"])
+        inv_k = round(inv_val / 1000.0, 0) if inv_val is not None else None
+        inv_days = round((inv_val / cogs) * 90.0, 1) if (inv_val is not None and cogs and cogs > 0) else None
+        inv_trend.append({
+            "date": d,
+            "inventory_k": inv_k,
+            "inventory_days": inv_days,
+        })
+
+    return prof_trend, roe_roa_trend, inv_trend
+
+
 def build_stock_report(stock_id, fm_info_map, twse_basic_map, twse_bwibbu_map):
     old = load_existing_report(stock_id) or {}
     old_meta = old.get("cache_meta", {})
@@ -395,6 +451,30 @@ def build_stock_report(stock_id, fm_info_map, twse_basic_map, twse_bwibbu_map):
         or old_metrics.get("business_desc")
         or ""
     )
+
+    # ---------- 0. 日股價與成交量 (TaiwanStockPrice，增量快取近 120 交易日) ----------
+    price_volume_history = old.get("price_volume_history", [])
+    last_price_date = old_meta.get("last_price_date", "")
+    price_start = next_day_str(last_price_date) if (last_price_date and price_volume_history) else PRICE_START
+    if price_start <= TODAY_STR:
+        price_rows = fetch_finmind("TaiwanStockPrice", stock_id, price_start)
+        if price_rows:
+            new_pv = []
+            for r in price_rows:
+                d = r.get("date")
+                if not d:
+                    continue
+                close_v = safe_float(r.get("close"), None)
+                vol_shares = safe_float(r.get("Trading_Volume"), 0.0) or 0.0
+                new_pv.append({
+                    "date": d,
+                    "close": close_v,
+                    "volume_lots": round(vol_shares / 1000.0, 0),
+                })
+            price_volume_history = upsert_list(price_volume_history, new_pv, "date", 120)
+            if price_volume_history:
+                last_price_date = price_volume_history[-1]["date"]
+    close_price = price_volume_history[-1]["close"] if price_volume_history else old_metrics.get("close_price")
 
     # ---------- 1. PE / PB / 殖利率 ----------
     pe_pb_band = old.get("pe_pb_band", [])
@@ -524,10 +604,13 @@ def build_stock_report(stock_id, fm_info_map, twse_basic_map, twse_bwibbu_map):
                 last_rev_period = revenue_12m[-1]["period"]
                 latest_yoy = revenue_12m[-1]["yoy_pct"]
 
-    # ---------- 6. 季報三表 + 完整矩陣 ----------
+    # ---------- 6. 季報三表 + 衍生趨勢圖資料 ----------
     assets_trend = old.get("assets_trend", [])
     bs_latest = old.get("bs_latest", [])
     cf_summary = old.get("cf_summary", [])
+    profitability_trend = old.get("profitability_trend", [])
+    roe_roa_trend = old.get("roe_roa_trend", [])
+    inventory_trend = old.get("inventory_trend", [])
     financial_statements = old_fs or {
         "income_quarterly": {"periods": [], "rows": []},
         "income_annual": {"periods": [], "rows": []},
@@ -545,9 +628,12 @@ def build_stock_report(stock_id, fm_info_map, twse_basic_map, twse_bwibbu_map):
         or not financial_statements.get("income_annual", {}).get("rows")
         or not financial_statements.get("balance_sheet", {}).get("rows")
         or not financial_statements.get("cash_flow", {}).get("rows")
+        or not profitability_trend
+        or not roe_roa_trend
+        or not inventory_trend
     )
 
-    if last_fs_quarter < exp_q or not assets_trend or not cf_summary or need_fs_matrix:
+    if last_fs_quarter < exp_q or not cf_summary or need_fs_matrix:
         bs_rows = fetch_finmind("TaiwanStockBalanceSheet", stock_id, FS_START_DATE)
         is_rows = fetch_finmind("TaiwanStockFinancialStatements", stock_id, FS_START_DATE)
         cf_rows = fetch_finmind("TaiwanStockCashFlowsStatement", stock_id, FS_START_DATE)
@@ -563,6 +649,19 @@ def build_stock_report(stock_id, fm_info_map, twse_basic_map, twse_bwibbu_map):
             financial_statements["balance_sheet"] = build_statement_matrix(bs_rows, max_periods=6)
         if cf_rows:
             financial_statements["cash_flow"] = build_statement_matrix(cf_rows, max_periods=6)
+
+        if is_dates:
+            profitability_trend, roe_roa_trend, inventory_trend = compute_quarterly_trends(
+                is_by_date, is_dates, bs_by_date, bs_dates
+            )
+            last_p = profitability_trend[-1] if profitability_trend else {}
+            if last_p.get("operating_margin") is not None:
+                operating_margin = last_p["operating_margin"]
+            if last_p.get("net_margin") is not None:
+                net_margin = last_p["net_margin"]
+            last_i = inventory_trend[-1] if inventory_trend else {}
+            if last_i.get("inventory_days") is not None:
+                inventory_days = last_i["inventory_days"]
 
         if bs_dates:
             new_at = []
@@ -583,22 +682,6 @@ def build_stock_report(stock_id, fm_info_map, twse_basic_map, twse_bwibbu_map):
                 if r.get("date") == ld
             ][:40]
             last_fs_quarter = max(last_fs_quarter, ld)
-
-        if is_dates:
-            ism = is_by_date[is_dates[-1]]
-            rev_q = find_metric(ism, ["Revenue", "營業收入合計", "營業收入"])
-            op_inc = find_metric(ism, ["OperatingIncome", "營業利益", "營業利益（損失）"])
-            net_inc = find_metric(ism, ["IncomeAfterTaxes", "歸屬於母公司", "本期淨利"])
-            cogs = find_metric(ism, ["CostOfGoodsSold", "營業成本合計", "營業成本"])
-            if rev_q and rev_q != 0:
-                if op_inc is not None:
-                    operating_margin = round((op_inc / rev_q) * 100.0, 2)
-                if net_inc is not None:
-                    net_margin = round((net_inc / rev_q) * 100.0, 2)
-            if cogs and cogs > 0 and bs_dates:
-                latest_inv = find_metric(bs_by_date[bs_dates[-1]], ["Inventories", "存貨"])
-                if latest_inv is not None:
-                    inventory_days = round((latest_inv / cogs) * 90.0, 1)
 
         if cf_dates:
             new_cf = []
@@ -621,8 +704,9 @@ def build_stock_report(stock_id, fm_info_map, twse_basic_map, twse_bwibbu_map):
     return {
         "stock_id": stock_id,
         "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "source_mode": "finmind_incremental_v6",
+        "source_mode": "finmind_incremental_v7",
         "cache_meta": {
+            "last_price_date": last_price_date,
             "last_per_date": last_per_date,
             "last_sh_date": last_sh_date,
             "last_inst_date": last_inst_date,
@@ -632,6 +716,7 @@ def build_stock_report(stock_id, fm_info_map, twse_basic_map, twse_bwibbu_map):
         },
         "auto_metrics": {
             "company_name": company_name,
+            "close_price": close_price,
             "paid_in_capital_m": paid_in_capital_m,
             "business_desc": business_desc,
             "auto_score": auto_score,
@@ -646,6 +731,10 @@ def build_stock_report(stock_id, fm_info_map, twse_basic_map, twse_bwibbu_map):
             "net_margin": net_margin,
             "latest_rev_yoy": latest_yoy,
         },
+        "price_volume_history": price_volume_history,
+        "profitability_trend": profitability_trend,
+        "roe_roa_trend": roe_roa_trend,
+        "inventory_trend": inventory_trend,
         "inst_summary_20d": inst_summary,
         "inst_daily_history": inst_daily,
         "revenue_12m": revenue_12m,
@@ -672,7 +761,7 @@ def main():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     watchlist = load_watchlist()
     print(
-        f"本次 FinMind v6 增量更新清單：共 {len(watchlist)} 檔 | "
+        f"本次 FinMind v7 增量更新清單：共 {len(watchlist)} 檔 | "
         f"Token: {bool(FINMIND_TOKEN)} | 間隔: {FINMIND_SLEEP_SEC}s | SKIP_TODAY: {SKIP_TODAY}"
     )
 
@@ -724,7 +813,7 @@ def main():
 
     manifest = {
         "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "source_mode": "finmind_incremental_v6",
+        "source_mode": "finmind_incremental_v7",
         "last_run_updated_count": updated_count,
         "last_run_aborted_reason": aborted_reason,
         "stocks": ordered_stocks,
