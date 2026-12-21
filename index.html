@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台股夢幻報表自動更新工具 (Web 版 GUI v8)</title>
+  <title>台股夢幻報表自動更新工具 (Web 版 GUI v10)</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -289,12 +289,31 @@
       border: 1px solid var(--border);
     }
     .btn-upload:hover { background: #CBD5E1; }
+
+    .btn-copy-prompt { background: #0F766E; color: #fff; }
+    .ai-toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1B365D;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .ai-toast.show { opacity: 1; }
   </style>
 </head>
 <body>
   <header>
     <div>
-      <h1>台股夢幻報表自動更新工具 (Web 版 GUI v8)</h1>
+      <h1>台股夢幻報表自動更新工具 (Web 版 GUI v10)</h1>
       <div class="subtitle">股價量 × 獲利三率 × ROE/ROA × 存貨週轉 × 完整財報表｜49 檔觀察清單</div>
     </div>
     <div class="toolbar">
@@ -475,13 +494,18 @@
           </div>
           <div class="field manual" style="grid-column: 1 / -1;">
             <div class="file-upload-bar">
-              <label style="margin:0;">分析師備註 / 投資論點（可貼上法說會重點文字，匯出報告時會自動帶入財報）</label>
+              <label style="margin:0;">法說會重點 / 分析師原始備註（可貼上逐字稿或上傳文字檔）</label>
               <label class="btn-upload" for="notesFileInput">
                 上傳文字檔 (.txt/.md)
                 <input type="file" id="notesFileInput" accept=".txt,.md,.csv" style="display:none;" onchange="loadNotesFromFile(event)" />
               </label>
+              <button type="button" class="btn btn-copy-prompt" style="padding:4px 10px;font-size:0.78rem;" onclick="copyAIPrompt()">複製 AI 分析提示詞</button>
             </div>
-            <textarea id="ov_notes" rows="6" placeholder="輸入或貼上法說會重點、短期/長期展望、評價論點、潛在風險等文字..."></textarea>
+            <textarea id="ov_notes" rows="5" placeholder="輸入或貼上法說會重點、產業動態、管理層展望等文字..."></textarea>
+          </div>
+          <div class="field manual" style="grid-column: 1 / -1;">
+            <label>AI 彙整分析結果（將複製的提示詞貼給 Gemini 取得回覆後，可貼回此處，匯出 Word 時自動帶入）</label>
+            <textarea id="ov_ai_summary" rows="6" placeholder="貼回 AI 產出的三段內容（保留「一、結論及評價」、「二、財務體質點評」、「三、營運展望與潛在風險」標題，匯出 Word 時會自動拆入對應章節）"></textarea>
           </div>
         </div>
         <div style="margin-top:12px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
@@ -620,6 +644,7 @@
         rating_label: getRatingObjByIdx(sliderVal).label,
         target_price: targetVal,
         notes: document.getElementById("ov_notes").value.trim(),
+        ai_summary: document.getElementById("ov_ai_summary").value.trim(),
       };
       localStorage.setItem("dream_report_overrides_v8", JSON.stringify(all));
       renderAll();
@@ -641,6 +666,7 @@
       document.getElementById("ov_rating_slider").value = ov.rating_idx !== undefined ? ov.rating_idx : 0;
       document.getElementById("ov_target_price").value = (ov.target_price && ov.target_price !== "") ? ov.target_price : "-";
       document.getElementById("ov_notes").value = ov.notes || "";
+      document.getElementById("ov_ai_summary").value = ov.ai_summary || "";
       updateRatingSliderUI();
     }
 
@@ -674,6 +700,170 @@
         <table style="border-collapse:collapse;width:100%;font-size:8.5pt;margin-bottom:8pt;"><thead>${header}</thead><tbody>${body}</tbody></table>`;
     }
 
+    function showToast(msg) {
+      const el = document.getElementById("aiToast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function summarizeMatrixForPrompt(matrix, maxCols = 4, keywords = null) {
+      if (!matrix || !matrix.periods || matrix.periods.length === 0 || !matrix.rows || matrix.rows.length === 0) {
+        return "（尚無資料）";
+      }
+      const pIdxStart = Math.max(0, matrix.periods.length - maxCols);
+      const periods = matrix.periods.slice(pIdxStart);
+      let rows = matrix.rows;
+      if (keywords && keywords.length > 0) {
+        const matched = rows.filter(r => keywords.some(kw => String(r.name || "").includes(kw) || String(r.type || "").includes(kw)));
+        if (matched.length > 0) rows = matched;
+      }
+      rows = rows.slice(0, 14);
+      const header = `科目 | ${periods.join(" | ")}`;
+      const lines = rows.map(r => {
+        const isEps = String(r.type || "").toUpperCase() === "EPS" || String(r.name || "").includes("每股盈餘");
+        const vals = r.values.slice(pIdxStart).map(v => (v === null || v === undefined || Number.isNaN(Number(v))) ? "—" : fmtNum(v, isEps ? 2 : 0));
+        return `${r.name} | ${vals.join(" | ")}`;
+      });
+      return [header, ...lines].join("\n");
+    }
+
+    async function copyAIPrompt() {
+      const m = currentReport.auto_metrics || {};
+      const fs = currentReport.financial_statements || {};
+      const ins = currentReport.inst_summary_20d || { foreign_net_lots: 0, trust_net_lots: 0, dealer_net_lots: 0 };
+      const rv = currentReport.revenue_12m || [];
+      const prof = currentReport.profitability_trend || [];
+      const rr = currentReport.roe_roa_trend || [];
+      const inv = currentReport.inventory_trend || [];
+      const cf = currentReport.cf_summary || [];
+
+      const sliderVal = Number(document.getElementById("ov_rating_slider").value || 0);
+      const ratingObj = getRatingObjByIdx(sliderVal);
+      const targetPrice = (document.getElementById("ov_target_price").value || "").trim() || "-";
+      const notesRaw = (document.getElementById("ov_notes").value || "").trim() || "（尚未填入法說會文字，請先依財務數據進行客觀分析）";
+
+      const capitalYi = m.paid_in_capital_m != null ? (Number(m.paid_in_capital_m) / 100.0).toFixed(2) : "—";
+      const closeStr = m.close_price != null ? fmtNum(m.close_price, 2) : "—";
+      let upsidePromptStr = "（未設定有效目標價，僅客觀評論目前評價位階）";
+      const tpPromptNum = Number(String(targetPrice).replace(/,/g, ""));
+      if (targetPrice !== "-" && !Number.isNaN(tpPromptNum) && m.close_price && Number(m.close_price) > 0) {
+        const upPct = ((tpPromptNum - Number(m.close_price)) / Number(m.close_price)) * 100.0;
+        upsidePromptStr = `（系統計算潛在空間：${upPct >= 0 ? "+" : ""}${upPct.toFixed(1)}%）`;
+      }
+
+      const revText = rv.slice(-6).map(r => `${r.period}: ${fmtNum(r.revenue_k)}千元 (MoM ${r.mom_pct ?? "—"}%, YoY ${r.yoy_pct ?? "—"}%)`).join("\n") || "（尚無資料）";
+      const profText = prof.slice(-4).map(x => `${x.date}: 毛利率 ${x.gross_margin ?? "—"}% / 營益率 ${x.operating_margin ?? "—"}% / 淨利率 ${x.net_margin ?? "—"}%`).join("\n") || "（尚無資料）";
+      const rrText = rr.slice(-4).map(x => `${x.date}: ROE ${x.roe_pct ?? "—"}% / ROA ${x.roa_pct ?? "—"}%`).join("\n") || "（尚無資料）";
+      const invText = inv.slice(-4).map(x => `${x.date}: 存貨 ${fmtNum(x.inventory_k)}千元 / 週轉天數 ${x.inventory_days ?? "—"}天`).join("\n") || "（尚無資料）";
+      const cfText = cf.slice(-4).map(x => `${x.date}: OCF ${fmtNum(x.ocf_k)} / ICF ${fmtNum(x.icf_k)} / FCF ${fmtNum(x.fcf_k)} (千元)`).join("\n") || "（尚無資料）";
+
+      const isQSummary = summarizeMatrixForPrompt(fs.income_quarterly, 4, ["營業收入", "營業毛利", "營業利益", "稅前", "淨利", "歸屬於母公司", "EPS", "每股盈餘", "Revenue", "GrossProfit", "OperatingIncome", "IncomeAfterTaxes"]);
+      const isASummary = summarizeMatrixForPrompt(fs.income_annual, 4, ["營業收入", "營業毛利", "營業利益", "稅前", "淨利", "歸屬於母公司", "EPS", "每股盈餘", "Revenue", "GrossProfit", "OperatingIncome", "IncomeAfterTaxes"]);
+
+      const promptText = `你是一位資深台股買方研究員。請嚴格依據下方提供的財務數據與法說會重點（禁止自行編造未提供的財測數字或目標價），為我撰寫一份結構清晰、可直接貼回訪談報告的投資分析摘要。
+
+【基本資料與投資設定】
+- 公司：${currentReport.stock_id} ${m.company_name || ""}
+- 主要業務：${m.business_desc || "—"}
+- 股本：${capitalYi} 億元｜收盤價：${closeStr} 元
+- 我的投資評等：${ratingObj.label}｜我的目標價：${targetPrice} 元 ${upsidePromptStr}
+- 評價指標：PE ${fmtNum(m.pe, 2)}x｜PB ${fmtNum(m.pb, 2)}x｜殖利率 ${m.dividend_yield ?? "—"}%
+- 籌碼指標：外資持股 ${m.foreign_pct ?? "—"}%｜融資使用率 ${m.margin_ratio ?? "—"}%｜近20日法人買賣超(張)：外資 ${fmtNum(ins.foreign_net_lots)} / 投信 ${fmtNum(ins.trust_net_lots)} / 自營 ${fmtNum(ins.dealer_net_lots)}
+
+【近期月營收（近 6 個月）】
+${revText}
+
+【獲利能力三率（近 4 季）】
+${profText}
+
+【單季 ROE / ROA（近 4 季）】
+${rrText}
+
+【存貨與存貨週轉天數（近 4 季）】
+${invText}
+
+【單季現金流量（OCF / ICF / FCF）】
+${cfText}
+
+【季度損益表關鍵科目（千元，EPS為元）】
+${isQSummary}
+
+【年度損益表關鍵科目（千元，EPS為元）】
+${isASummary}
+
+【我貼上的法說會重點 / 分析師原始備註】
+${notesRaw}
+
+請依下列三段標題結構輸出（繁體中文、買方研究報告語氣、精煉不贅述，標題文字請完全照抄以便系統自動拆章匯入 Word）：
+
+一、結論及評價
+- 短期：最新單月／單季營收動能與毛利率、營益率、淨利率變化重點。
+- 長期：結合法說會成長動能、新產品／新客戶／產能或併購進度。
+- 評價面：對比目前 PE/PB 位階與設定之目標價 ${targetPrice} 元 ${upsidePromptStr}。
+
+二、財務體質點評
+- 以 3～5 句綜合判讀毛利率／營益率／淨利率趨勢、ROE／ROA 變化、存貨金額與週轉天數是否改善，以及營業現金流（OCF）與自由現金流（FCF）是否足以支應投資現金流（ICF）。
+
+三、營運展望與潛在風險
+- 將法說會重點去蕪存菁整理為條列式（保留關鍵時間點、金額、產能與產品組合比例）。
+- 獨立列出「潛在風險」，若逐字稿或財報有提及，請明確標註【資本支出】、【匯率波動】、【客戶拉貨遞延】、【毛利壓力】、【股本稀釋】等風險標籤。`;
+
+      try {
+        await navigator.clipboard.writeText(promptText);
+        showToast("已複製 AI 分析提示詞至剪貼簿！");
+        logMsg(`已複製 ${currentReport.stock_id} AI 分析提示詞（約 ${promptText.length} 字），請貼至 Gemini 網頁或 App。`);
+      } catch (err) {
+        const tmp = document.createElement("textarea");
+        tmp.value = promptText;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand("copy");
+        document.body.removeChild(tmp);
+        showToast("已複製 AI 分析提示詞至剪貼簿！");
+        logMsg(`已透過備援模式複製 ${currentReport.stock_id} AI 分析提示詞（約 ${promptText.length} 字）。`);
+      }
+    }
+
+    function parseAISummarySections(rawText) {
+      const text = String(rawText || "").trim();
+      if (!text) return { sec1: "", sec2: "", sec3: "", fallback: "" };
+
+      const re1 = /(?:^|\n)\s*(?:[#*]+\s*)?(?:一[、\.．]|1[、\.．])?\s*結論及評價[^\n]*\n?/m;
+      const re2 = /(?:^|\n)\s*(?:[#*]+\s*)?(?:二[、\.．]|2[、\.．])?\s*財務體質點評[^\n]*\n?/m;
+      const re3 = /(?:^|\n)\s*(?:[#*]+\s*)?(?:三[、\.．]|3[、\.．])?\s*營運展望與潛在風險[^\n]*\n?/m;
+
+      const m1 = text.match(re1);
+      const m2 = text.match(re2);
+      const m3 = text.match(re3);
+
+      const markers = [];
+      if (m1) markers.push({ key: "sec1", start: m1.index, end: m1.index + m1[0].length });
+      if (m2) markers.push({ key: "sec2", start: m2.index, end: m2.index + m2[0].length });
+      if (m3) markers.push({ key: "sec3", start: m3.index, end: m3.index + m3[0].length });
+
+      if (markers.length === 0) {
+        return { sec1: "", sec2: "", sec3: "", fallback: text };
+      }
+
+      markers.sort((a, b) => a.start - b.start);
+      const out = { sec1: "", sec2: "", sec3: "", fallback: "" };
+      for (let i = 0; i < markers.length; i++) {
+        const cur = markers[i];
+        const nextStart = i + 1 < markers.length ? markers[i + 1].start : text.length;
+        out[cur.key] = text.slice(cur.end, nextStart).trim();
+      }
+      return out;
+    }
+
+    function textBlockToHtml(raw, emptyMsg = "") {
+      const s = String(raw || "").trim();
+      if (!s) return emptyMsg ? `<p style="margin:3pt 0;font-size:10pt;color:#64748B;">${escHtml(emptyMsg)}</p>` : "";
+      return s.split(/\n+/).map(line => `<p style="margin:3pt 0;font-size:10pt;line-height:1.5;">${escHtml(line)}</p>`).join("");
+    }
+
     function exportInvestmentReportWord() {
       const m = currentReport.auto_metrics || {};
       const fs = currentReport.financial_statements || {};
@@ -684,9 +874,30 @@
       const ratingObj = getRatingObjByIdx(sliderVal);
       const targetPrice = (document.getElementById("ov_target_price").value || "").trim() || "-";
       const notesRaw = (document.getElementById("ov_notes").value || "").trim();
-      const notesHtml = notesRaw
-        ? notesRaw.split(/\n+/).map(line => `<p style="margin:3pt 0;font-size:10pt;line-height:1.5;">${escHtml(line)}</p>`).join("")
-        : `<p style="margin:3pt 0;font-size:10pt;color:#64748B;">（尚未輸入法說會重點或分析師備註）</p>`;
+      const aiSummaryRaw = (document.getElementById("ov_ai_summary").value || "").trim();
+      const aiSec = parseAISummarySections(aiSummaryRaw);
+
+      const aiSec1Html = (aiSec.sec1 || aiSec.fallback)
+        ? `<div style="margin-top:6pt;padding-top:6pt;border-top:1px dashed #94A3B8;">${textBlockToHtml(aiSec.sec1 || aiSec.fallback)}</div>`
+        : "";
+      const aiSec2Html = aiSec.sec2
+        ? `<div style="border:1px solid #CBD5E1;background:#F8FAFC;padding:6px 10px;margin-bottom:8pt;">
+             <p style="margin:0 0 3pt;font-size:10pt;color:#1B365D;"><strong>2-0 財務體質點評（AI 彙整）</strong></p>
+             ${textBlockToHtml(aiSec.sec2)}
+           </div>`
+        : "";
+      const aiSec3Html = aiSec.sec3
+        ? `<div style="margin-bottom:8pt;">
+             <p style="margin:0 0 3pt;font-size:10pt;color:#1B365D;"><strong>AI 整理重點與風險標籤</strong></p>
+             ${textBlockToHtml(aiSec.sec3)}
+           </div>`
+        : "";
+      const rawNotesHtml = notesRaw
+        ? `<div style="${aiSec.sec3 ? 'margin-top:6pt;padding-top:6pt;border-top:1px dashed #94A3B8;' : ''}">
+             ${aiSec.sec3 ? '<p style="margin:0 0 3pt;font-size:9.5pt;color:#475569;"><strong>原始法說會備註 / 筆記</strong></p>' : ''}
+             ${textBlockToHtml(notesRaw)}
+           </div>`
+        : (aiSec.sec3 ? "" : textBlockToHtml("", "（尚未輸入法說會重點或分析師備註）"));
 
       const now = new Date();
       const yyyymmdd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
@@ -768,9 +979,11 @@
     <p style="margin:2pt 0;"><strong>評等與目標價：</strong>投資建議 <strong>${escHtml(ratingObj.label)}</strong>，目標價 <strong>${escHtml(targetPrice)}</strong> 元 ${escHtml(upsideHtml)}。</p>
     <p style="margin:2pt 0;"><strong>關鍵財務指標：</strong>目前收盤價 ${closeStr} 元，參考本益比 (PE) ${fmtNum(m.pe, 2)} 倍、股價淨值比 (PB) ${fmtNum(m.pb, 2)} 倍、殖利率 ${m.dividend_yield != null ? fmtNum(m.dividend_yield, 2) + "%" : "—"}；最新季營益率 ${m.operating_margin != null ? fmtNum(m.operating_margin, 2) + "%" : "—"}、淨利率 ${m.net_margin != null ? fmtNum(m.net_margin, 2) + "%" : "—"}、存貨週轉天數 ${m.inventory_days != null ? fmtNum(m.inventory_days, 1) + " 天" : "—"}、最新月營收 YoY ${m.latest_rev_yoy != null ? fmtNum(m.latest_rev_yoy, 2) + "%" : "—"}。</p>
     <p style="margin:2pt 0;"><strong>籌碼面概況：</strong>外資持股比率 ${m.foreign_pct != null ? fmtNum(m.foreign_pct, 2) + "%" : "—"}、融資使用率 ${m.margin_ratio != null ? fmtNum(m.margin_ratio, 2) + "%" : "—"}；近 20 日三大法人買賣超：外資 ${fmtNum(ins.foreign_net_lots)} 張、投信 ${fmtNum(ins.trust_net_lots)} 張、自營商 ${fmtNum(ins.dealer_net_lots)} 張。</p>
+    ${aiSec1Html}
   </div>
 
   <h2>二、財務報告（自動帶入資料庫）</h2>
+  ${aiSec2Html}
   ${buildWordMatrixTable("2-1 季度損益表（近 8 季）", fs.income_quarterly, 45)}
   ${buildWordMatrixTable("2-2 年度損益表（近 4 年）", fs.income_annual, 45)}
   ${buildWordMatrixTable("2-3 資產負債表（近 6 季）", fs.balance_sheet, 55)}
@@ -781,14 +994,16 @@
     ${revTableRows}
   </table>
 
-  <h2>四、法說會重點與公司營運展望（分析師備註）</h2>
+  <h2>四、營運展望與潛在風險（AI 彙整 &amp; 分析師備註）</h2>
   <div class="note-box">
-    ${notesHtml}
+    ${aiSec3Html}
+    ${rawNotesHtml}
   </div>
 
   <p style="margin-top:14pt;font-size:8pt;color:#64748B;text-align:right;">
-    資料來源：FinMind / TWSE OpenAPI / 台股夢幻報表 Web GUI v8｜資料更新時間：${escHtml(currentReport.updated_at || "—")}
+    資料來源：FinMind / TWSE OpenAPI / 台股夢幻報表 Web GUI v10｜資料更新時間：${escHtml(currentReport.updated_at || "—")}
   </p>
+  <div class="ai-toast" id="aiToast"></div>
 </body>
 </html>`;
 
