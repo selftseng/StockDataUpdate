@@ -29,11 +29,11 @@ jobs:
       - name: Install dependencies
         run: pip install requests
 
-      - name: Run fetch_dream_report-v5.py
+      - name: Run fetch_dream_report-v6.py
         env:
           FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
           STOCK_ID: ${{ github.event.inputs.stock_id }}
-        run: python fetch_dream_report-v5.py
+        run: python fetch_dream_report-v6.py
 
       - name: Commit and push updated JSON data
         run: |
