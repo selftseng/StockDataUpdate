@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台股夢幻報表自動更新工具 (Web 版 GUI v17)</title>
+  <title>台股夢幻報表自動更新工具 (Web 版 GUI v18)</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -313,7 +313,7 @@
 <body>
   <header>
     <div>
-      <h1>台股夢幻報表自動更新工具 (Web 版 GUI v17)</h1>
+      <h1>台股夢幻報表自動更新工具 (Web 版 GUI v18)</h1>
       <div class="subtitle">股價量 × 獲利三率 × ROE/ROA × 存貨週轉 × 完整財報表｜49 檔觀察清單</div>
     </div>
     <div class="toolbar">
@@ -1374,13 +1374,13 @@ ${notesRaw}
   ${buildStyledIncomeStatementTable(fs, m)}
 
   <p style="margin-top:8pt;font-size:7.5pt;color:#64748B;text-align:left;">
-    資料來源：FinMind / TWSE OpenAPI / ${escHtml(m.company_name || currentReport.stock_id)} 投資研究報告｜台股夢幻報表 Web GUI v17｜資料更新時間：${escHtml(currentReport.updated_at || "—")}
+    資料來源：FinMind / TWSE OpenAPI / ${escHtml(m.company_name || currentReport.stock_id)} 投資研究報告｜台股夢幻報表 Web GUI v18｜資料更新時間：${escHtml(currentReport.updated_at || "—")}
   </p>
 </body>
 </html>`;
 
       // 使用 MHTML (multipart/related) 格式封裝 Word 檔，確保 Microsoft Word 穩定內嵌顯示所有 PNG 圖表
-      const boundary = "----=_NextPart_DREAM_REPORT_V17";
+      const boundary = "----=_NextPart_DREAM_REPORT_V18";
       const wrapBase64 = (b64) => (b64.match(/.{1,76}/g) || []).join("\r\n");
       let mhtml =
         `MIME-Version: 1.0\r\n` +
@@ -1417,6 +1417,44 @@ ${notesRaw}
       document.getElementById("isAnnualWrap").style.display = mode === "annual" ? "block" : "none";
     }
 
+    function dedupeStatementRows(rawRows) {
+      if (!Array.isArray(rawRows) || rawRows.length === 0) return [];
+      const mergedMap = new Map();
+      const order = [];
+      for (const r of rawRows) {
+        const nameKey = String(r.name || r.type || "").trim();
+        if (!nameKey) continue;
+        const typeStr = String(r.type || "").trim();
+        const isPer = /_per$/i.test(typeStr);
+        const normName = nameKey.replace(/\s+/g, "");
+        if (!mergedMap.has(normName)) {
+          mergedMap.set(normName, {
+            type: typeStr,
+            name: nameKey,
+            isPer,
+            values: Array.isArray(r.values) ? [...r.values] : [],
+          });
+          order.push(normName);
+        } else {
+          const existing = mergedMap.get(normName);
+          // 優先保留非 _per（金額）欄位；若同一期間原值為空則補上
+          if (existing.isPer && !isPer) {
+            existing.type = typeStr;
+            existing.isPer = false;
+            existing.values = Array.isArray(r.values) ? [...r.values] : [];
+          } else if (!isPer) {
+            const vals = Array.isArray(r.values) ? r.values : [];
+            for (let i = 0; i < Math.max(existing.values.length, vals.length); i++) {
+              if ((existing.values[i] === null || existing.values[i] === undefined) && vals[i] !== null && vals[i] !== undefined) {
+                existing.values[i] = vals[i];
+              }
+            }
+          }
+        }
+      }
+      return order.map(k => mergedMap.get(k));
+    }
+
     function renderMatrixTable(containerId, matrix, searchText, fallbackHint) {
       const wrap = document.getElementById(containerId);
       if (!matrix || !matrix.periods || matrix.periods.length === 0 || !matrix.rows || matrix.rows.length === 0) {
@@ -1424,7 +1462,8 @@ ${notesRaw}
         return;
       }
       const kw = (searchText || "").trim().toLowerCase();
-      const rows = matrix.rows.filter(r => !kw || String(r.name || "").toLowerCase().includes(kw) || String(r.type || "").toLowerCase().includes(kw));
+      const deduped = dedupeStatementRows(matrix.rows);
+      const rows = deduped.filter(r => !kw || String(r.name || "").toLowerCase().includes(kw) || String(r.type || "").toLowerCase().includes(kw));
       if (rows.length === 0) {
         wrap.innerHTML = `<div class="empty-hint">找不到符合「${searchText}」的科目。</div>`;
         return;
