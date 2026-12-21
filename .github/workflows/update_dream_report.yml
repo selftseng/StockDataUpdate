@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       stock_id:
-        description: '額外指定要立刻抓取的股票代號（選填，例如 2330）'
+        description: '額外指定要立刻抓取的股票代號（選填，例如 3037）'
         required: false
         default: ''
 
