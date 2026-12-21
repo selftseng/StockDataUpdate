@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台股夢幻報表自動更新工具 (Web 版 GUI v5)</title>
+  <title>台股夢幻報表自動更新工具 (Web 版 GUI v6)</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -231,8 +231,8 @@
 <body>
   <header>
     <div>
-      <h1>台股夢幻報表自動更新工具 (Web 版 GUI v5)</h1>
-      <div class="subtitle">季度/年度損益表 × 資產負債表 × 現金流量表｜48 檔預設觀察清單</div>
+      <h1>台股夢幻報表自動更新工具 (Web 版 GUI v6)</h1>
+      <div class="subtitle">股價量 × 獲利三率 × ROE/ROA × 存貨週轉 × 完整財報表｜48 檔觀察清單</div>
     </div>
     <div class="toolbar">
       <select id="stockSelect" title="從觀察清單切換"></select>
@@ -305,12 +305,24 @@
       </div>
 
       <div class="chart-grid">
-        <div class="card">
-          <h3>資產總計與存貨趨勢 (千元) <span class="badge badge-auto">AUTO</span></h3>
-          <div class="chart-box"><canvas id="assetsChart"></canvas></div>
+        <div class="card full-width">
+          <h3>1. 股價走勢與交易量 (收盤價 元 / 成交量 張) <span class="badge badge-auto">AUTO</span></h3>
+          <div class="chart-box" style="height:260px;"><canvas id="priceVolChart"></canvas></div>
         </div>
         <div class="card">
-          <h3>近 12 個月營收與 YoY (%) <span class="badge badge-auto">AUTO</span></h3>
+          <h3>2. 季度毛利率 / 營益率 / 淨利率 (%) <span class="badge badge-auto">AUTO</span></h3>
+          <div class="chart-box"><canvas id="profitabilityChart"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>3. 季度 ROE 與 ROA 走勢 (單季 %) <span class="badge badge-auto">AUTO</span></h3>
+          <div class="chart-box"><canvas id="roeRoaChart"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>4. 存貨 (千元) 與存貨週轉天數 (天) <span class="badge badge-auto">AUTO</span></h3>
+          <div class="chart-box"><canvas id="inventoryChart"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>近 12 個月營收 (千元) 與 YoY (%) <span class="badge badge-auto">AUTO</span></h3>
           <div class="chart-box"><canvas id="revenueChart"></canvas></div>
         </div>
         <div class="card">
@@ -418,6 +430,7 @@
       { key: "company_name", label: "公司名稱" },
       { key: "paid_in_capital_m", label: "實收資本額 (百萬元)" },
       { key: "business_desc", label: "主要經營項目" },
+      { key: "close_price", label: "最新收盤價 (元)" },
       { key: "auto_score", label: "系統自動綜合評分 (0~10)" },
       { key: "pe", label: "參考本益比 (PE)" },
       { key: "pb", label: "參考股價淨值比 (PB)" },
@@ -432,11 +445,15 @@
 
     const EMPTY_REPORT = {
       stock_id: "3017",
-      updated_at: "尚未載入 JSON（請執行 fetch_dream_report-v6.py）",
+      updated_at: "尚未載入 JSON（請執行 fetch_dream_report-v7.py）",
       source_mode: "offline_sample",
       cache_meta: {},
       auto_metrics: { company_name: "等待數據" },
       inst_summary_20d: { foreign_net_lots: 0, trust_net_lots: 0, dealer_net_lots: 0 },
+      price_volume_history: [],
+      profitability_trend: [],
+      roe_roa_trend: [],
+      inventory_trend: [],
       revenue_12m: [],
       assets_trend: [],
       bs_latest: [],
@@ -517,7 +534,7 @@
     function renderMatrixTable(containerId, matrix, searchText, fallbackHint) {
       const wrap = document.getElementById(containerId);
       if (!matrix || !matrix.periods || matrix.periods.length === 0 || !matrix.rows || matrix.rows.length === 0) {
-        wrap.innerHTML = `<div class="empty-hint">${fallbackHint || "尚無財報明細資料，請使用 fetch_dream_report-v6.py 更新 data/*.json。"}</div>`;
+        wrap.innerHTML = `<div class="empty-hint">${fallbackHint || "尚無財報明細資料，請使用 fetch_dream_report-v7.py 更新 data/*.json。"}</div>`;
         return;
       }
       const kw = (searchText || "").trim().toLowerCase();
@@ -542,20 +559,20 @@
     function renderIncomeTables() {
       const kw = document.getElementById("isSearch").value;
       const fs = currentReport.financial_statements || {};
-      renderMatrixTable("isQuarterlyWrap", fs.income_quarterly, kw, "尚無季度損益表資料，請以 fetch_dream_report-v6.py 重新抓取。");
-      renderMatrixTable("isAnnualWrap", fs.income_annual, kw, "尚無年度損益表資料，請以 fetch_dream_report-v6.py 重新抓取。");
+      renderMatrixTable("isQuarterlyWrap", fs.income_quarterly, kw, "尚無季度損益表資料，請以 fetch_dream_report-v7.py 重新抓取。");
+      renderMatrixTable("isAnnualWrap", fs.income_annual, kw, "尚無年度損益表資料，請以 fetch_dream_report-v7.py 重新抓取。");
     }
 
     function renderBSTable() {
       const kw = document.getElementById("bsSearch").value;
       const fs = currentReport.financial_statements || {};
-      renderMatrixTable("bsTableWrap", fs.balance_sheet, kw, "尚無資產負債表矩陣資料，請以 fetch_dream_report-v6.py 重新抓取。");
+      renderMatrixTable("bsTableWrap", fs.balance_sheet, kw, "尚無資產負債表矩陣資料，請以 fetch_dream_report-v7.py 重新抓取。");
     }
 
     function renderCFTable() {
       const kw = document.getElementById("cfSearch").value;
       const fs = currentReport.financial_statements || {};
-      renderMatrixTable("cfTableWrap", fs.cash_flow, kw, "尚無現金流量表矩陣資料，請以 fetch_dream_report-v6.py 重新抓取。");
+      renderMatrixTable("cfTableWrap", fs.cash_flow, kw, "尚無現金流量表矩陣資料，請以 fetch_dream_report-v7.py 重新抓取。");
     }
 
     async function loadManifest() {
@@ -572,7 +589,7 @@
         const firstReady = (manifest.stocks && manifest.stocks.length > 0) ? manifest.stocks[0].stock_id : DEFAULT_STOCKS[0];
         await loadStockData(firstReady);
       } catch (e) {
-        logMsg(`尚未讀取到 ./data/manifest.json (${e.message})。請於 GitHub Actions 執行 fetch_dream_report-v6.py。`);
+        logMsg(`尚未讀取到 ./data/manifest.json (${e.message})。請於 GitHub Actions 執行 fetch_dream_report-v7.py。`);
         document.getElementById("statusText").textContent = "尚未偵測到 data/manifest.json — 請先執行 GitHub Actions";
         renderAll();
       }
@@ -601,7 +618,7 @@
     function renderCachePills() {
       const cm = currentReport.cache_meta || {};
       const items = [
-        ["PE/PB", cm.last_per_date], ["外資持股", cm.last_sh_date], ["三大法人", cm.last_inst_date],
+        ["股價", cm.last_price_date], ["PE/PB", cm.last_per_date], ["外資持股", cm.last_sh_date], ["三大法人", cm.last_inst_date],
         ["融資融券", cm.last_margin_date], ["月營收", cm.last_rev_period], ["季報", cm.last_fs_quarter],
       ];
       document.getElementById("cachePills").innerHTML = items.map(([k, v]) => `<span class="pill">快取 ${k}：<strong>${v || "尚未抓取"}</strong></span>`).join("");
@@ -618,20 +635,135 @@
     function destroyChart(id) { if (charts[id]) charts[id].destroy(); }
 
     function renderCharts() {
-      destroyChart("assets");
-      const at = currentReport.assets_trend || [];
-      charts.assets = new Chart(document.getElementById("assetsChart"), {
+      // 1. 股價走勢與交易量 (收盤價折線 order: 1 在長條圖 order: 2 前面)
+      destroyChart("priceVol");
+      const pv = currentReport.price_volume_history || [];
+      charts.priceVol = new Chart(document.getElementById("priceVolChart"), {
         type: "bar",
         data: {
-          labels: at.map(x => x.date),
+          labels: pv.map(x => x.date),
           datasets: [
-            { label: "資產總計", data: at.map(x => x.total_assets_k), backgroundColor: "#1B365D" },
-            { label: "存貨", data: at.map(x => x.inventory_k), backgroundColor: "#6497B1" },
+            {
+              label: "收盤價 (元)",
+              data: pv.map(x => x.close),
+              type: "line",
+              borderColor: "#1B365D",
+              backgroundColor: "#1B365D",
+              borderWidth: 2,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              tension: 0.15,
+              yAxisID: "y",
+              order: 1,
+            },
+            {
+              label: "成交量 (張)",
+              data: pv.map(x => x.volume_lots),
+              backgroundColor: "rgba(100, 151, 177, 0.45)",
+              borderWidth: 0,
+              yAxisID: "y1",
+              order: 2,
+            },
           ],
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: { legend: { position: "bottom" } },
+          scales: {
+            x: { ticks: { maxTicksLimit: 12 } },
+            y: { position: "left", title: { display: true, text: "元" } },
+            y1: { position: "right", title: { display: true, text: "張" }, grid: { drawOnChartArea: false }, beginAtZero: true },
+          },
+        },
       });
 
+      // 2. 季度毛利率 / 營益率 / 淨利率 (%)
+      destroyChart("profitability");
+      const prof = currentReport.profitability_trend || [];
+      charts.profitability = new Chart(document.getElementById("profitabilityChart"), {
+        type: "line",
+        data: {
+          labels: prof.map(x => x.date),
+          datasets: [
+            { label: "毛利率 (%)", data: prof.map(x => x.gross_margin), borderColor: "#1B365D", backgroundColor: "#1B365D", borderWidth: 2.2, pointRadius: 3.5, tension: 0.2 },
+            { label: "營益率 (%)", data: prof.map(x => x.operating_margin), borderColor: "#0F766E", backgroundColor: "#0F766E", borderWidth: 2.2, pointRadius: 3.5, tension: 0.2 },
+            { label: "淨利率 (%)", data: prof.map(x => x.net_margin), borderColor: "#D97706", backgroundColor: "#D97706", borderWidth: 2.2, pointRadius: 3.5, tension: 0.2 },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: { legend: { position: "bottom" } },
+          scales: { y: { ticks: { callback: v => v + "%" } } },
+        },
+      });
+
+      // 3. 季度 ROE 與 ROA 走勢 (單季 %)
+      destroyChart("roeRoa");
+      const rr = currentReport.roe_roa_trend || [];
+      charts.roeRoa = new Chart(document.getElementById("roeRoaChart"), {
+        type: "line",
+        data: {
+          labels: rr.map(x => x.date),
+          datasets: [
+            { label: "單季 ROE (%)", data: rr.map(x => x.roe_pct), borderColor: "#1B365D", backgroundColor: "#1B365D", borderWidth: 2.2, pointRadius: 3.5, tension: 0.2 },
+            { label: "單季 ROA (%)", data: rr.map(x => x.roa_pct), borderColor: "#0F766E", backgroundColor: "#0F766E", borderWidth: 2.2, pointRadius: 3.5, tension: 0.2 },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: { legend: { position: "bottom" } },
+          scales: { y: { ticks: { callback: v => v + "%" } } },
+        },
+      });
+
+      // 4. 存貨 (千元) 與存貨週轉天數 (天) — 折線 order: 1 在長條圖 order: 2 前面
+      destroyChart("inventory");
+      const inv = currentReport.inventory_trend || [];
+      charts.inventory = new Chart(document.getElementById("inventoryChart"), {
+        type: "bar",
+        data: {
+          labels: inv.map(x => x.date),
+          datasets: [
+            {
+              label: "存貨週轉天數 (天)",
+              data: inv.map(x => x.inventory_days),
+              type: "line",
+              borderColor: "#D97706",
+              backgroundColor: "#D97706",
+              borderWidth: 2.5,
+              pointRadius: 3.5,
+              tension: 0.25,
+              yAxisID: "y1",
+              order: 1,
+            },
+            {
+              label: "存貨 (千元)",
+              data: inv.map(x => x.inventory_k),
+              backgroundColor: "rgba(100, 151, 177, 0.72)",
+              yAxisID: "y",
+              order: 2,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: { legend: { position: "bottom" } },
+          scales: {
+            y: { position: "left", title: { display: true, text: "千元" } },
+            y1: { position: "right", title: { display: true, text: "天" }, grid: { drawOnChartArea: false } },
+          },
+        },
+      });
+
+      // 近 12 個月營收與 YoY (%) — YoY 折線 order: 1 在長條圖 order: 2 前面
       destroyChart("revenue");
       const rv = currentReport.revenue_12m || [];
       charts.revenue = new Chart(document.getElementById("revenueChart"), {
@@ -639,13 +771,36 @@
         data: {
           labels: rv.map(x => x.period),
           datasets: [
-            { label: "月營收 (千元)", data: rv.map(x => x.revenue_k), backgroundColor: "#335C67", yAxisID: "y" },
-            { label: "YoY (%)", data: rv.map(x => x.yoy_pct), type: "line", borderColor: "#D97706", backgroundColor: "#D97706", tension: 0.25, yAxisID: "y1" },
+            {
+              label: "YoY (%)",
+              data: rv.map(x => x.yoy_pct),
+              type: "line",
+              borderColor: "#D97706",
+              backgroundColor: "#D97706",
+              borderWidth: 2.5,
+              pointRadius: 3.5,
+              tension: 0.25,
+              yAxisID: "y1",
+              order: 1,
+            },
+            {
+              label: "月營收 (千元)",
+              data: rv.map(x => x.revenue_k),
+              backgroundColor: "rgba(51, 92, 103, 0.78)",
+              yAxisID: "y",
+              order: 2,
+            },
           ],
         },
         options: {
-          responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } },
-          scales: { y: { position: "left" }, y1: { position: "right", grid: { drawOnChartArea: false } } },
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: { legend: { position: "bottom" } },
+          scales: {
+            y: { position: "left" },
+            y1: { position: "right", grid: { drawOnChartArea: false } },
+          },
         },
       });
 
@@ -661,7 +816,9 @@
           ],
         },
         options: {
-          responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } },
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom" } },
           scales: { y: { position: "left" }, y1: { position: "right", grid: { drawOnChartArea: false } } },
         },
       });
@@ -691,7 +848,8 @@
           ],
         },
         options: {
-          responsive: true, maintainAspectRatio: false,
+          responsive: true,
+          maintainAspectRatio: false,
           plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtNum(ctx.raw)} 千元` } } },
           scales: { y: { ticks: { callback: v => Number(v).toLocaleString("zh-Hant") } } },
         },
