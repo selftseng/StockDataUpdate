@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台股夢幻報表自動更新工具 (Web 版 GUI v14)</title>
+  <title>台股夢幻報表自動更新工具 (Web 版 GUI v16)</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -313,7 +313,7 @@
 <body>
   <header>
     <div>
-      <h1>台股夢幻報表自動更新工具 (Web 版 GUI v14)</h1>
+      <h1>台股夢幻報表自動更新工具 (Web 版 GUI v16)</h1>
       <div class="subtitle">股價量 × 獲利三率 × ROE/ROA × 存貨週轉 × 完整財報表｜49 檔觀察清單</div>
     </div>
     <div class="toolbar">
@@ -916,9 +916,43 @@ ${notesRaw}
       return s.split(/\n+/).map(line => `<p style="margin:3pt 0;font-size:10pt;line-height:1.5;">${escHtml(line)}</p>`).join("");
     }
 
-    function captureChartDataUrl(canvasId) {
+    function ensureDashboardChartsRendered() {
+      const dash = document.getElementById("dashboard");
+      const wasHidden = dash && !dash.classList.contains("active");
+      let prevStyle = "";
+      if (wasHidden && dash) {
+        prevStyle = dash.getAttribute("style") || "";
+        dash.style.display = "block";
+        dash.style.position = "fixed";
+        dash.style.left = "-9999px";
+        dash.style.top = "0";
+        dash.style.width = "1080px";
+        dash.style.visibility = "hidden";
+      }
+      try {
+        Object.values(charts).forEach(ch => {
+          if (ch && typeof ch.resize === "function") ch.resize();
+          if (ch && typeof ch.update === "function") ch.update("none");
+        });
+      } catch (e) {}
+      return () => {
+        if (wasHidden && dash) {
+          if (prevStyle) dash.setAttribute("style", prevStyle);
+          else dash.removeAttribute("style");
+        }
+      };
+    }
+
+    function captureChartPngBase64(chartKey, canvasId) {
       const srcCanvas = document.getElementById(canvasId);
-      if (!srcCanvas || !srcCanvas.width || !srcCanvas.height) return "";
+      if (!srcCanvas || !srcCanvas.width || !srcCanvas.height) {
+        const ch = charts[chartKey];
+        if (ch && typeof ch.toBase64Image === "function") {
+          const url = ch.toBase64Image("image/png", 1.0);
+          return url.split(",")[1] || "";
+        }
+        return "";
+      }
       try {
         const tmp = document.createElement("canvas");
         tmp.width = srcCanvas.width;
@@ -927,46 +961,10 @@ ${notesRaw}
         ctx.fillStyle = "#FFFFFF";
         ctx.fillRect(0, 0, tmp.width, tmp.height);
         ctx.drawImage(srcCanvas, 0, 0);
-        return tmp.toDataURL("image/png");
+        return tmp.toDataURL("image/png").split(",")[1] || "";
       } catch (e) {
         return "";
       }
-    }
-
-    function buildWordChartsSection() {
-      const imgCell = (title, canvasId, widthPx) => {
-        const dataUrl = captureChartDataUrl(canvasId);
-        if (!dataUrl) {
-          return `<td style="border:1px solid #CBD5E1;padding:6px;text-align:center;color:#64748B;font-size:9pt;width:50%;">
-            <div style="font-weight:bold;color:#1B365D;margin-bottom:4px;">${escHtml(title)}</div>
-            （尚未產生圖表影像）
-          </td>`;
-        }
-        return `<td style="border:1px solid #CBD5E1;padding:6px;text-align:center;vertical-align:top;width:50%;">
-          <div style="font-weight:bold;color:#1B365D;font-size:9.5pt;margin-bottom:4px;text-align:left;">${escHtml(title)}</div>
-          <img src="${dataUrl}" width="${widthPx}" style="width:100%;max-width:${widthPx}px;height:auto;display:block;margin:0 auto;" alt="${escHtml(title)}" />
-        </td>`;
-      };
-
-      const fullUrl = captureChartDataUrl("priceVolChart");
-      const fullRow = `<tr><td colspan="2" style="border:1px solid #CBD5E1;padding:6px;text-align:center;vertical-align:top;">
-        <div style="font-weight:bold;color:#1B365D;font-size:9.5pt;margin-bottom:4px;text-align:left;">1. 股價走勢與交易量（收盤價 元 / 成交量 張）</div>
-        ${fullUrl
-          ? `<img src="${fullUrl}" width="640" style="width:100%;max-width:640px;height:auto;display:block;margin:0 auto;" alt="1. 股價走勢與交易量" />`
-          : '<span style="color:#64748B;font-size:9pt;">（尚未產生圖表影像）</span>'}
-      </td></tr>`;
-
-      return `<table style="border-collapse:collapse;width:100%;margin-bottom:10pt;">
-        ${fullRow}
-        <tr>
-          ${imgCell("2. 季度毛利率 / 營益率 / 淨利率 (%)", "profitabilityChart", 310)}
-          ${imgCell("3. 季度 ROE 與 ROA 走勢 (單季 %)", "roeRoaChart", 310)}
-        </tr>
-        <tr>
-          ${imgCell("4. 存貨 (千元) 與存貨週轉天數 (天)", "inventoryChart", 310)}
-          ${imgCell("5. 近 12 個月營收 (千元) 與 YoY (%)", "revenueChart", 310)}
-        </tr>
-      </table>`;
     }
 
     function fmtAcctNum(v, digits = 0) {
@@ -1019,10 +1017,10 @@ ${notesRaw}
       const aMat = fs.income_annual || { periods: [], rows: [] };
 
       if ((qMat.periods || []).length === 0 && (aMat.periods || []).length === 0) {
-        return `<p style="font-size:10pt;color:#64748B;margin:6pt 0;">（尚無季度或年度損益表資料，請先執行 fetch_dream_report 更新 JSON）</p>`;
+        return `<p style="font-size:9pt;color:#64748B;margin:4pt 0;">（尚無季度或年度損益表資料，請先執行 fetch_dream_report 更新 JSON）</p>`;
       }
 
-      // 選取近 3 個年度（灰色底）+ 近 4~6 季（白色底），總欄數約 7~8 欄，貼近研究報告排版
+      // 左側：近 3 個年度（淺灰底 #D0D3D4），右側：近 4 季（白底），共 7 欄貼近精簡損益表格式
       const aPeriodsAll = aMat.periods || [];
       const aStart = Math.max(0, aPeriodsAll.length - 3);
       const aCols = [];
@@ -1031,7 +1029,7 @@ ${notesRaw}
       }
 
       const qPeriodsAll = qMat.periods || [];
-      const maxQ = Math.min(6, Math.max(4, 8 - aCols.length));
+      const maxQ = 4;
       const qStart = Math.max(0, qPeriodsAll.length - maxQ);
       const qCols = [];
       for (let i = qStart; i < qPeriodsAll.length; i++) {
@@ -1041,7 +1039,6 @@ ${notesRaw}
       const cols = [...aCols, ...qCols];
       const capK = m.paid_in_capital_m != null ? Math.round(Number(m.paid_in_capital_m) * 1000) : null;
 
-      // 預先抽取各欄數值
       const extracted = cols.map(c => {
         const rev = lookupRowVal(c.mat, c.idx, ["Revenue", "營業收入合計", "營業收入淨額", "營業收入"]);
         const cogs = lookupRowVal(c.mat, c.idx, ["CostOfGoodsSold", "營業成本合計", "營業成本"]);
@@ -1072,7 +1069,6 @@ ${notesRaw}
         const netParent = lookupRowVal(c.mat, c.idx, ["EquityAttributableToOwnersOfParent", "歸屬於母公司業主", "歸屬於母公司", "IncomeAfterTaxes", "本期淨利（淨損）", "本期淨利"]);
         const eps = lookupRowVal(c.mat, c.idx, ["EPS", "基本每股盈餘", "每股盈餘"]);
 
-        // 找前一季 / 前一年同期供 QoQ / YoY 計算
         let prevQ = null;
         let prevY = null;
         if (c.kind === "quarter") {
@@ -1100,10 +1096,8 @@ ${notesRaw}
 
         return {
           kind: c.kind,
-          rev, cogs, gross, selling, admin, rnd, opex, opInc,
-          intInc, intExp, invInc, othNonOp, nonOpTotal,
-          preTax, tax, minority, netParent, eps,
-          capK: capK,
+          rev, cogs, gross, opex, opInc, nonOpTotal,
+          preTax, tax, minority, netParent, eps, capK,
           qoqRev: prevQ ? calcGrowthPct(rev, getPrev(prevQ, ["Revenue", "營業收入合計", "營業收入"])) : null,
           qoqGross: prevQ ? calcGrowthPct(gross, getPrevGross(prevQ)) : null,
           qoqOp: prevQ ? calcGrowthPct(opInc, getPrev(prevQ, ["OperatingIncome", "營業利益（損失）", "營業利益"])) : null,
@@ -1123,26 +1117,28 @@ ${notesRaw}
       });
 
       const mkRow = (label, getter, opts = {}) => {
-        const { bold = false, indent = false, topBorder = "", bottomBorder = "", bgLabel = "", digits = 0, mode = "acct", hideAnnual = false } = opts;
+        const { bold = false, topBorder = "", bottomBorder = "", digits = 0, mode = "acct", hideAnnual = false } = opts;
         const lblStyle = [
-          "border-left:1px solid #94A3B8",
-          "border-right:1px solid #94A3B8",
-          topBorder ? `border-top:${topBorder}` : "border-top:0.5pt solid #E2E8F0",
-          bottomBorder ? `border-bottom:${bottomBorder}` : "border-bottom:0.5pt solid #E2E8F0",
-          `padding:2px 6px 2px ${indent ? 14 : 6}px`,
+          "border-left:1px solid #64748B",
+          "border-right:1px solid #64748B",
+          topBorder ? `border-top:${topBorder}` : "border-top:0.5pt solid #CBD5E1",
+          bottomBorder ? `border-bottom:${bottomBorder}` : "border-bottom:0.5pt solid #CBD5E1",
+          "padding:2px 6px",
           "text-align:left",
           bold ? "font-weight:bold" : "font-weight:normal",
-          bgLabel ? `background:${bgLabel}` : "background:#FFFFFF",
+          "background:#FFFFFF",
           "white-space:nowrap",
         ].join(";");
 
         const tds = extracted.map((ex, i) => {
           const isAnnual = cols[i].kind === "annual";
-          const bg = isAnnual ? "#D9D9D9" : (bgLabel || "#FFFFFF");
+          const raw = getter(ex);
+          const isEmpty = (hideAnnual && isAnnual) || mode === "raw_header" || raw === null || raw === undefined || Number.isNaN(Number(raw));
+          const bg = (isAnnual && !isEmpty) ? "#CCCCCC" : "#FFFFFF";
           const cellStyle = [
             "border-right:0.5pt solid #CBD5E1",
-            topBorder ? `border-top:${topBorder}` : "border-top:0.5pt solid #E2E8F0",
-            bottomBorder ? `border-bottom:${bottomBorder}` : "border-bottom:0.5pt solid #E2E8F0",
+            topBorder ? `border-top:${topBorder}` : "border-top:0.5pt solid #CBD5E1",
+            bottomBorder ? `border-bottom:${bottomBorder}` : "border-bottom:0.5pt solid #CBD5E1",
             "padding:2px 6px",
             "text-align:right",
             bold ? "font-weight:bold" : "font-weight:normal",
@@ -1153,48 +1149,35 @@ ${notesRaw}
           if (hideAnnual && isAnnual) {
             return `<td style="${cellStyle}"></td>`;
           }
-          const raw = getter(ex);
           let txt = "—";
-          if (mode === "acct") {
-            txt = fmtAcctNum(raw, digits);
-          } else if (mode === "pct") {
-            txt = raw === null || raw === undefined ? "N.A." : fmtPct1(raw);
-          } else if (mode === "raw_header") {
-            txt = "";
-          }
+          if (mode === "acct") txt = fmtAcctNum(raw, digits);
+          else if (mode === "pct") txt = raw === null || raw === undefined ? "N.A." : fmtPct1(raw);
+          else if (mode === "raw_header") txt = "";
           return `<td style="${cellStyle}">${txt}</td>`;
         }).join("");
 
         return `<tr><td style="${lblStyle}">${escHtml(label)}</td>${tds}</tr>`;
       };
 
-      const mkSectionHeader = (title) => mkRow(title, () => null, { bold: true, mode: "raw_header", topBorder: "1px solid #334155", bottomBorder: "0.5pt solid #94A3B8" });
+      const mkSectionHeader = (title) =>
+        mkRow(title, () => null, { bold: true, mode: "raw_header", topBorder: "1.2px solid #0F172A", bottomBorder: "0.5pt solid #64748B" });
 
       const headerRow = `<tr>
-        <th style="border:1px solid #334155;background:#FFFFFF;padding:3px 6px;text-align:left;font-size:8.5pt;">科目（千元）</th>
-        ${cols.map(c => `<th style="border:1px solid #334155;background:${c.kind === "annual" ? "#D9D9D9" : "#FFFFFF"};color:#0F172A;padding:3px 6px;text-align:right;font-size:8.5pt;font-weight:bold;">${escHtml(c.label)}</th>`).join("")}
+        <th style="border:1px solid #0F172A;background:#FFFFFF;padding:3px 6px;text-align:left;font-size:8pt;">科目（千元）</th>
+        ${cols.map(c => `<th style="border:1px solid #0F172A;background:${c.kind === "annual" ? "#CCCCCC" : "#FFFFFF"};color:#0F172A;padding:3px 6px;text-align:right;font-size:8pt;font-weight:bold;">${escHtml(c.label)}</th>`).join("")}
       </tr>`;
 
       const rowsHtml = [
         mkRow("營業收入淨額", e => e.rev, { bold: true, topBorder: "1.5px solid #0F172A" }),
         mkRow("營業成本", e => e.cogs),
-        mkRow("營業毛利", e => e.gross, { bold: true, topBorder: "1px solid #0F172A", bottomBorder: "0.5pt solid #94A3B8" }),
-        mkSectionHeader("營業費用"),
-        mkRow("推銷費用", e => e.selling, { indent: true }),
-        mkRow("管總費用", e => e.admin, { indent: true }),
-        mkRow("研究發展費用", e => e.rnd, { indent: true }),
-        mkRow("營業費用合計", e => e.opex, { bold: true, topBorder: "1px solid #334155" }),
-        mkRow("營業淨利(損)", e => e.opInc, { bold: true, topBorder: "1px solid #0F172A", bottomBorder: "1px solid #0F172A" }),
-        mkSectionHeader("營業外收支"),
-        mkRow("利息收入", e => e.intInc, { indent: true }),
-        mkRow("利息支出", e => e.intExp, { indent: true }),
-        mkRow("投資損益淨額", e => e.invInc, { indent: true }),
-        mkRow("其他收支淨額", e => e.othNonOp, { indent: true }),
-        mkRow("營業外收支淨額合計", e => e.nonOpTotal, { bold: true, topBorder: "1px solid #334155" }),
-        mkRow("稅前淨利", e => e.preTax, { bold: true, topBorder: "1px solid #0F172A" }),
+        mkRow("營業毛利", e => e.gross, { bold: true, topBorder: "0.8px solid #0F172A", bottomBorder: "0.5pt solid #94A3B8" }),
+        mkRow("營業費用合計", e => e.opex, { bold: true, topBorder: "0.8px solid #0F172A" }),
+        mkRow("營業淨利(損)", e => e.opInc, { bold: true, topBorder: "0.8px solid #0F172A", bottomBorder: "0.8px solid #0F172A" }),
+        mkRow("營業外收支淨額合計", e => e.nonOpTotal, { bold: true, topBorder: "0.8px solid #0F172A" }),
+        mkRow("稅前淨利", e => e.preTax, { bold: true, topBorder: "0.8px solid #0F172A" }),
         mkRow("所得稅費用(利益)", e => e.tax),
         mkRow("少數股權", e => e.minority),
-        mkRow("稅後淨利", e => e.netParent, { bold: true, topBorder: "1px solid #0F172A", bottomBorder: "1px solid #0F172A" }),
+        mkRow("稅後淨利", e => e.netParent, { bold: true, topBorder: "0.8px solid #0F172A", bottomBorder: "1.5px solid #0F172A" }),
         mkRow("普通股股本", e => e.capK),
         mkRow("每股盈餘(元)", e => e.eps, { bold: true, digits: 2, bottomBorder: "1.5px solid #0F172A" }),
         mkSectionHeader("季成長分析 (QoQ,%)"),
@@ -1217,11 +1200,25 @@ ${notesRaw}
         mkRow("實質所得稅率", e => e.etr, { mode: "pct", bottomBorder: "1.5px solid #0F172A" }),
       ].join("");
 
-      return `<table style="border-collapse:collapse;width:100%;font-size:8pt;font-family:'Microsoft JhengHei',Arial,sans-serif;border:1px solid #334155;">
+      return `<table style="border-collapse:collapse;width:100%;font-size:7.8pt;font-family:'Microsoft JhengHei',Arial,sans-serif;border:1px solid #0F172A;">
         <thead>${headerRow}</thead>
         <tbody>${rowsHtml}</tbody>
-      </table>
-      <p style="font-size:7.5pt;color:#64748B;margin:3pt 0 0;">註：灰底欄位為年度合計（或 YTD），白底欄位為單季數據；負數以括號 () 表示；單位為新台幣千元，每股盈餘為元。</p>`;
+      </table>`;
+    }
+
+    function formatGeminiTextToWordHtml(rawText) {
+      const s = String(rawText || "").trim();
+      if (!s) return `<p style="margin:2pt 0;font-size:9pt;color:#64748B;">（尚未貼入 Gemini 回覆內容）</p>`;
+      return s.split(/\n+/).map(line => {
+        const trimmed = line.trim();
+        if (!trimmed) return "";
+        if (/^(?:[#*]+\s*)?(?:一[、\.．]|二[、\.．]|三[、\.．]|【.*】)/.test(trimmed)) {
+          const clean = trimmed.replace(/^#+\s*/, "").replace(/\*\*/g, "");
+          return `<p style="margin:6pt 0 2pt;font-size:9.5pt;font-weight:bold;color:#1B365D;">${escHtml(clean)}</p>`;
+        }
+        const escaped = escHtml(trimmed.replace(/\*\*/g, ""));
+        return `<p style="margin:1.5pt 0;font-size:9pt;line-height:1.42;color:#1E293B;">${escaped}</p>`;
+      }).join("");
     }
 
     function exportInvestmentReportWord() {
@@ -1237,118 +1234,181 @@ ${notesRaw}
 
       const now = new Date();
       const yyyymmdd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
-      const capitalYi = m.paid_in_capital_m != null ? (Number(m.paid_in_capital_m) / 100.0).toFixed(2) : "—";
-      const closeStr = m.close_price != null ? fmtNum(m.close_price, 2) : "—";
+      const dateSlash = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}/${String(now.getDate()).padStart(2, "0")}`;
+      const capitalYi = m.paid_in_capital_m != null ? (Number(m.paid_in_capital_m) / 100.0).toFixed(1) : "—";
+      const closeStr = m.close_price != null ? fmtNum(m.close_price, 1) : "—";
 
-      let upsideHtml = "";
+      let upsideStr = "—";
       const tpNum = Number(String(targetPrice).replace(/,/g, ""));
       if (targetPrice !== "-" && !Number.isNaN(tpNum) && m.close_price && Number(m.close_price) > 0) {
         const upPct = ((tpNum - Number(m.close_price)) / Number(m.close_price)) * 100.0;
-        upsideHtml = `（潛在空間：${upPct >= 0 ? "+" : ""}${upPct.toFixed(1)}%）`;
+        upsideStr = `${upPct >= 0 ? "+" : ""}${upPct.toFixed(1)}%`;
       }
 
-      const geminiContentHtml = aiSummaryRaw
-        ? textBlockToHtml(aiSummaryRaw)
-        : (notesRaw
-            ? `<p style="margin:2pt 0 4pt;font-size:9pt;color:#64748B;">（尚未貼入 Gemini 分析結果，暫時帶入原始備註）</p>${textBlockToHtml(notesRaw)}`
-            : `<p style="margin:3pt 0;font-size:10pt;color:#64748B;">（尚未貼入 Gemini 回覆內容）</p>`);
+      // 暫時將 dashboard 移到畫面外展開，確保 5 張圖表 canvas 具備真實寬高並擷取 PNG
+      const restoreDash = ensureDashboardChartsRendered();
+      const chartSpecs = [
+        { key: "priceVol", id: "priceVolChart", cid: "chart_price_vol.png", title: "1. 股價走勢與交易量（收盤價 元 / 成交量 張）", width: 640 },
+        { key: "profitability", id: "profitabilityChart", cid: "chart_profitability.png", title: "2. 季度毛利率 / 營益率 / 淨利率 (%)", width: 315 },
+        { key: "roeRoa", id: "roeRoaChart", cid: "chart_roe_roa.png", title: "3. 季度 ROE 與 ROA 走勢 (單季 %)", width: 315 },
+        { key: "inventory", id: "inventoryChart", cid: "chart_inventory.png", title: "4. 存貨 (千元) 與存貨週轉天數 (天)", width: 315 },
+        { key: "revenue", id: "revenueChart", cid: "chart_revenue.png", title: "5. 近 12 個月營收 (千元) 與 YoY (%)", width: 315 },
+      ];
+      const capturedParts = [];
+      const chartHtmlMap = {};
+      for (const spec of chartSpecs) {
+        const b64 = captureChartPngBase64(spec.key, spec.id);
+        if (b64) {
+          capturedParts.push({ filename: spec.cid, base64: b64 });
+          chartHtmlMap[spec.key] = `<img src="${spec.cid}" width="${spec.width}" style="width:100%;max-width:${spec.width}px;height:auto;display:block;margin:0 auto;" alt="${escHtml(spec.title)}" />`;
+        } else {
+          chartHtmlMap[spec.key] = `<span style="color:#64748B;font-size:8.5pt;">（尚未產生圖表影像，請確認已載入個股數據）</span>`;
+        }
+      }
+      restoreDash();
 
-      const docHtml = `<!DOCTYPE html>
-<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      const geminiContentHtml = aiSummaryRaw
+        ? formatGeminiTextToWordHtml(aiSummaryRaw)
+        : (notesRaw
+            ? `<p style="margin:2pt 0 4pt;font-size:8.5pt;color:#64748B;">（尚未貼入 Gemini 分析結果，暫時帶入原始備註）</p>${formatGeminiTextToWordHtml(notesRaw)}`
+            : `<p style="margin:2pt 0;font-size:9pt;color:#64748B;">（尚未貼入 Gemini 回覆內容）</p>`);
+
+      const docHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office"
       xmlns:w="urn:schemas-microsoft-com:office:word"
       xmlns="http://www.w3.org/TR/REC-html40">
 <head>
-  <meta charset="utf-8" />
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
   <title>${yyyymmdd}${escHtml(m.company_name || "")}${escHtml(currentReport.stock_id)}</title>
   <style>
-    @page { size: A4; margin: 1.4cm 1.2cm; }
-    body { font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif; color: #1E293B; font-size: 9.5pt; }
-    h1 { font-size: 15pt; color: #1B365D; text-align: center; margin: 0 0 8pt; }
-    h2 { font-size: 11pt; color: #FFFFFF; background: #1B365D; padding: 4px 8px; margin: 11pt 0 6pt; }
-    table.meta { width: 100%; border-collapse: collapse; margin-bottom: 8pt; font-size: 9pt; }
-    table.meta td { border: 1px solid #64748B; padding: 4px 6px; vertical-align: middle; }
-    table.meta td.lbl { background: #EBF5FB; color: #1B365D; font-weight: bold; width: 13%; text-align: center; }
-    .note-box { border: 1px solid #CBD5E1; background: #F8FAFC; padding: 8px 10px; }
+    @page { size: A4; margin: 1.1cm 1.1cm; }
+    body { font-family: "Microsoft JhengHei", "微軟正黑體", Arial, sans-serif; color: #1E293B; font-size: 9pt; margin: 0; }
+    h1 { font-size: 16pt; color: #1B365D; text-align: center; margin: 0 0 2pt; font-weight: bold; }
+    .sub-meta { text-align: center; font-size: 8.5pt; color: #334155; margin: 0 0 8pt; line-height: 1.35; }
+    .sec-title { font-size: 10.5pt; color: #1B365D; font-weight: bold; border-bottom: 1.2px solid #CBD5E1; padding-bottom: 2pt; margin: 10pt 0 5pt; }
+    table.info { width: 100%; border-collapse: collapse; margin-bottom: 6pt; font-size: 8.5pt; }
+    table.info td { border: 0.75pt solid #94A3B8; padding: 3px 6px; vertical-align: middle; }
+    table.info td.lbl { background: #EBF5FB; color: #1B365D; font-weight: bold; width: 12%; text-align: center; white-space: nowrap; }
+    table.charts { width: 100%; border-collapse: collapse; margin-bottom: 6pt; }
+    table.charts td { border: 0.75pt solid #CBD5E1; padding: 5px; vertical-align: top; text-align: center; background: #FFFFFF; }
+    .chart-cap { font-size: 8.5pt; font-weight: bold; color: #1B365D; text-align: center; margin-bottom: 3pt; }
   </style>
 </head>
 <body>
   <h1>台股研究報告 — ${escHtml(currentReport.stock_id)} ${escHtml(m.company_name || "")}</h1>
+  <p class="sub-meta">報告日期：${dateSlash}</p>
 
-  <!-- 最上方：網站中的個股基本資料 -->
-  <table class="meta">
+  <div class="sec-title">個股基本資料</div>
+  <table class="info">
     <tr>
       <td class="lbl">公司代號</td>
-      <td>${escHtml(currentReport.stock_id)}</td>
+      <td style="width:13%;">${escHtml(currentReport.stock_id)}</td>
       <td class="lbl">公司名稱</td>
-      <td>${escHtml(m.company_name || "—")}</td>
-      <td class="lbl">報告日期</td>
-      <td>${yyyymmdd}</td>
+      <td style="width:15%;">${escHtml(m.company_name || "—")}</td>
+      <td class="lbl">收盤價</td>
+      <td style="width:12%;">${closeStr} 元</td>
+      <td class="lbl">實收資本額</td>
+      <td style="width:12%;">${capitalYi} 億元</td>
     </tr>
     <tr>
       <td class="lbl">主要業務</td>
-      <td colspan="5">${escHtml(m.business_desc || "—")}</td>
-    </tr>
-    <tr>
-      <td class="lbl">實收資本額</td>
-      <td>${capitalYi} 億元</td>
-      <td class="lbl">收盤價</td>
-      <td>${closeStr} 元</td>
-      <td class="lbl">自動評分</td>
-      <td>${m.auto_score ?? "—"} / 10</td>
+      <td colspan="7">${escHtml(m.business_desc || "—")}</td>
     </tr>
     <tr>
       <td class="lbl">投資評等</td>
       <td><strong>${escHtml(ratingObj.label)}</strong></td>
       <td class="lbl">目標價</td>
-      <td colspan="3"><strong>${escHtml(targetPrice)}</strong> 元 ${escHtml(upsideHtml)}</td>
+      <td colspan="3"><strong>${escHtml(targetPrice)}</strong> 元${upsideStr !== "—" ? `（潛在空間：${upsideStr}）` : ""}</td>
+      <td class="lbl">自動評分</td>
+      <td>${m.auto_score ?? "—"} / 10</td>
     </tr>
     <tr>
       <td class="lbl">PE / PB</td>
-      <td>${fmtNum(m.pe, 2)}x / ${fmtNum(m.pb, 2)}x</td>
-      <td class="lbl">殖利率</td>
-      <td>${m.dividend_yield != null ? fmtNum(m.dividend_yield, 2) + "%" : "—"}</td>
+      <td>${fmtNum(m.pe, 1)}x / ${fmtNum(m.pb, 1)}x</td>
+      <td class="lbl">現金殖利率</td>
+      <td>${m.dividend_yield != null ? fmtNum(m.dividend_yield, 1) + "%" : "—"}</td>
+      <td class="lbl">外資持股比</td>
+      <td>${m.foreign_pct != null ? fmtNum(m.foreign_pct, 1) + "%" : "—"}</td>
       <td class="lbl">最新營收YoY</td>
-      <td>${m.latest_rev_yoy != null ? fmtNum(m.latest_rev_yoy, 2) + "%" : "—"}</td>
+      <td>${m.latest_rev_yoy != null ? (Number(m.latest_rev_yoy) >= 0 ? "+" : "") + fmtNum(m.latest_rev_yoy, 1) + "%" : "—"}</td>
     </tr>
     <tr>
-      <td class="lbl">外資持股</td>
-      <td>${m.foreign_pct != null ? fmtNum(m.foreign_pct, 2) + "%" : "—"}</td>
-      <td class="lbl">融資使用率</td>
-      <td>${m.margin_ratio != null ? fmtNum(m.margin_ratio, 2) + "%" : "—"}</td>
       <td class="lbl">近20日法人</td>
-      <td>外資 ${fmtNum(ins.foreign_net_lots)} / 投信 ${fmtNum(ins.trust_net_lots)} / 自營 ${fmtNum(ins.dealer_net_lots)} 張</td>
+      <td colspan="7">外資 ${fmtNum(ins.foreign_net_lots)} 張 / 投信 ${fmtNum(ins.trust_net_lots)} 張 / 自營 ${fmtNum(ins.dealer_net_lots)} 張</td>
     </tr>
   </table>
 
-  <!-- 第二區塊：報告內容（Gemini 貼回的內容） -->
-  <h2>一、分析報告內容</h2>
-  <div class="note-box">
+  <div class="sec-title">一、分析報告內容（Gemini 彙整報告）</div>
+  <div style="margin:2pt 0 6pt;">
     ${geminiContentHtml}
   </div>
 
-  <!-- 第三區塊：總覽儀表板 1~4 圖表及近 12 個月營收與 YoY (%) -->
-  <h2>二、財務與股價關鍵圖表</h2>
-  ${buildWordChartsSection()}
+  <div class="sec-title">二、財務與股價關鍵圖表（總覽儀表板）</div>
+  <table class="charts">
+    <tr>
+      <td colspan="2">
+        <div class="chart-cap">1. 股價走勢與交易量（收盤價 元 / 成交量 張）</div>
+        ${chartHtmlMap.priceVol}
+      </td>
+    </tr>
+    <tr>
+      <td style="width:50%;">
+        <div class="chart-cap">2. 季度毛利率 / 營益率 / 淨利率 (%)</div>
+        ${chartHtmlMap.profitability}
+      </td>
+      <td style="width:50%;">
+        <div class="chart-cap">3. 季度 ROE 與 ROA 走勢 (單季 %)</div>
+        ${chartHtmlMap.roeRoa}
+      </td>
+    </tr>
+    <tr>
+      <td style="width:50%;">
+        <div class="chart-cap">4. 存貨 (千元) 與存貨週轉天數 (天)</div>
+        ${chartHtmlMap.inventory}
+      </td>
+      <td style="width:50%;">
+        <div class="chart-cap">5. 近 12 個月營收 (千元) 與 YoY (%)</div>
+        ${chartHtmlMap.revenue}
+      </td>
+    </tr>
+  </table>
 
-  <!-- 第四區塊：季度及年度損益表（仿上傳圖片格式） -->
-  <div style="page-break-before:auto;">
-    <h2>三、季度及年度損益表（單位：新台幣千元，每股盈餘為元）</h2>
-    ${buildStyledIncomeStatementTable(fs, m)}
-  </div>
+  <div class="sec-title">三、季度及年度損益表（單位：新台幣千元，每股盈餘為元）</div>
+  ${buildStyledIncomeStatementTable(fs, m)}
 
-  <p style="margin-top:10pt;font-size:8pt;color:#64748B;text-align:right;">
-    資料來源：FinMind / TWSE OpenAPI / 台股夢幻報表 Web GUI v14｜資料更新時間：${escHtml(currentReport.updated_at || "—")}
+  <p style="margin-top:8pt;font-size:7.5pt;color:#64748B;text-align:left;">
+    資料來源：FinMind / TWSE OpenAPI / ${escHtml(m.company_name || currentReport.stock_id)} 投資研究報告｜台股夢幻報表 Web GUI v16｜資料更新時間：${escHtml(currentReport.updated_at || "—")}
   </p>
 </body>
 </html>`;
 
-      const blob = new Blob(["\uFEFF" + docHtml], { type: "application/msword;charset=utf-8;" });
+      // 使用 MHTML (multipart/related) 格式封裝 Word 檔，確保 Microsoft Word 穩定內嵌顯示所有 PNG 圖表
+      const boundary = "----=_NextPart_DREAM_REPORT_V16";
+      const wrapBase64 = (b64) => (b64.match(/.{1,76}/g) || []).join("\r\n");
+      let mhtml =
+        `MIME-Version: 1.0\r\n` +
+        `Content-Type: multipart/related; boundary="${boundary}"\r\n\r\n` +
+        `--${boundary}\r\n` +
+        `Content-Type: text/html; charset="utf-8"\r\n` +
+        `Content-Transfer-Encoding: 8bit\r\n\r\n` +
+        `${docHtml}\r\n\r\n`;
+
+      for (const part of capturedParts) {
+        mhtml +=
+          `--${boundary}\r\n` +
+          `Content-Location: ${part.filename}\r\n` +
+          `Content-Type: image/png\r\n` +
+          `Content-Transfer-Encoding: base64\r\n\r\n` +
+          `${wrapBase64(part.base64)}\r\n\r\n`;
+      }
+      mhtml += `--${boundary}--\r\n`;
+
+      const blob = new Blob([mhtml], { type: "application/msword;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       const safeName = String(m.company_name || currentReport.stock_id).replace(/[\\/:*?"<>|]/g, "");
       a.download = `${yyyymmdd}${safeName}${currentReport.stock_id}_投資報告.doc`;
       a.click();
-      logMsg(`已匯出投資報告 Word 檔：${a.download}`);
+      logMsg(`已匯出投資報告 Word 檔（MHTML 內嵌 ${capturedParts.length} 張圖表）：${a.download}`);
     }
 
     function switchISMode(mode) {
