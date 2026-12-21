@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台股夢幻報表自動更新工具 (Web 版 GUI v4)</title>
+  <title>台股夢幻報表自動更新工具 (Web 版 GUI v5)</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -40,7 +40,7 @@
       gap: 10px;
       box-shadow: 0 2px 6px rgba(0,0,0,0.12);
     }
-    header h1 { font-size: 1.18rem; font-weight: 700; letter-spacing: 0.3px; }
+    header h1 { font-size: 1.16rem; font-weight: 700; letter-spacing: 0.3px; }
     header .subtitle { font-size: 0.78rem; color: #CBD5E1; margin-top: 2px; }
     .toolbar {
       display: flex;
@@ -77,19 +77,14 @@
       border-radius: 8px;
       padding: 9px 14px;
       font-size: 0.84rem;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 6px;
     }
-    .cache-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 12px;
-    }
+    .cache-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
     .pill {
       font-size: 0.74rem;
       background: #fff;
@@ -109,8 +104,8 @@
     .tab-btn {
       background: transparent;
       border: none;
-      padding: 7px 14px;
-      font-size: 0.88rem;
+      padding: 7px 13px;
+      font-size: 0.87rem;
       font-weight: 600;
       color: var(--muted);
       cursor: pointer;
@@ -148,9 +143,7 @@
       gap: 10px;
       margin-bottom: 14px;
     }
-    @media (min-width: 768px) {
-      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
-    }
+    @media (min-width: 768px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
     .kpi-card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -161,11 +154,7 @@
     .kpi-card .k-title { font-size: 0.76rem; color: var(--muted); }
     .kpi-card .k-value { font-size: 1.38rem; font-weight: 800; color: var(--navy); margin: 3px 0; }
     .kpi-card .k-sub { font-size: 0.73rem; color: var(--muted); }
-    .chart-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-    }
+    .chart-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
     @media (min-width: 820px) {
       .chart-grid { grid-template-columns: repeat(2, 1fr); }
       .card.full-width { grid-column: 1 / -1; }
@@ -175,14 +164,17 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 14px;
+      margin-bottom: 12px;
     }
     .card h3 {
-      font-size: 0.94rem;
+      font-size: 0.95rem;
       color: var(--navy);
       margin-bottom: 10px;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
+      gap: 6px;
     }
     .chart-box { position: relative; height: 225px; }
     .form-grid {
@@ -190,12 +182,7 @@
       grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
       gap: 10px;
     }
-    .field label {
-      display: block;
-      font-size: 0.8rem;
-      font-weight: 600;
-      margin-bottom: 3px;
-    }
+    .field label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 3px; }
     .field input, .field textarea {
       width: 100%;
       padding: 7px 10px;
@@ -204,26 +191,30 @@
       border: 1px solid var(--border);
     }
     .field.auto input { background: #F1F5F9; color: #334155; }
-    .field.manual input, .field.manual textarea {
-      background: var(--manual-bg);
-      border-color: #FACC15;
-    }
-    .filter-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .filter-row select, .filter-row input {
-      padding: 6px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      font-size: 0.86rem;
-    }
-    .filter-row input { flex: 1; min-width: 0; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    th, td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { background: var(--navy); color: #fff; font-weight: 600; position: sticky; top: 0; }
+    .field.manual input, .field.manual textarea { background: var(--manual-bg); border-color: #FACC15; }
+    .table-wrap { max-height: 480px; overflow: auto; border: 1px solid var(--border); border-radius: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: var(--navy); color: #fff; font-weight: 600; position: sticky; top: 0; z-index: 2; }
+    td.sticky-col, th.sticky-col { position: sticky; left: 0; z-index: 1; background: inherit; }
+    th.sticky-col { z-index: 3; background: var(--navy); }
+    tbody tr:nth-child(even) { background: #F8FAFC; }
+    tbody tr:nth-child(odd) { background: #FFFFFF; }
     td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    td.neg { color: var(--bad); }
+    .empty-hint { color: var(--muted); font-size: 0.88rem; padding: 20px; text-align: center; }
+    .fs-switch { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .fs-pill-btn {
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .fs-pill-btn.active { background: var(--slate); color: #fff; border-color: var(--slate); }
     .log-box {
       background: #0F172A;
       color: #E2E8F0;
@@ -240,12 +231,12 @@
 <body>
   <header>
     <div>
-      <h1>台股夢幻報表自動更新工具 (Web 版 GUI v4)</h1>
-      <div class="subtitle">搭配 fetch_dream_report-v5.py（FinMind 增量快取 + 防 403 熔斷）</div>
+      <h1>台股夢幻報表自動更新工具 (Web 版 GUI v5)</h1>
+      <div class="subtitle">季度/年度損益表 × 資產負債表 × 現金流量表｜48 檔預設觀察清單</div>
     </div>
     <div class="toolbar">
-      <select id="stockSelect" title="從 manifest.json 切換"></select>
-      <input id="stockIdInput" type="text" value="2330" style="width:76px" placeholder="代號" />
+      <select id="stockSelect" title="從觀察清單切換"></select>
+      <input id="stockIdInput" type="text" value="3017" style="width:76px" placeholder="代號" />
       <button class="btn btn-primary" onclick="loadStockData(document.getElementById('stockIdInput').value.trim())">載入</button>
       <button class="btn btn-secondary" onclick="exportCSV()">匯出 CSV</button>
       <button class="btn btn-secondary" onclick="exportJSON()">匯出 JSON</button>
@@ -262,8 +253,10 @@
 
     <div class="tabs">
       <button class="tab-btn active" data-tab="dashboard">總覽儀表板</button>
+      <button class="tab-btn" data-tab="income_stmt">季度 / 年度損益表</button>
+      <button class="tab-btn" data-tab="balance_sheet">資產負債表</button>
+      <button class="tab-btn" data-tab="cash_flow">現金流量表</button>
       <button class="tab-btn" data-tab="fields">自動欄位 &amp; 主觀覆寫</button>
-      <button class="tab-btn" data-tab="preview">數據預覽</button>
       <button class="tab-btn" data-tab="log">更新日誌</button>
     </div>
 
@@ -335,9 +328,48 @@
       </div>
     </div>
 
-    <!-- Tab 2: Fields & Manual Overrides -->
+    <!-- Tab 2: Quarterly & Annual Income Statement -->
+    <div id="income_stmt" class="tab-panel">
+      <div class="card">
+        <h3>
+          <span>損益表 (單位：新台幣千元，EPS 為元)</span>
+          <span class="badge badge-auto">AUTO</span>
+        </h3>
+        <div class="fs-switch">
+          <button class="fs-pill-btn active" id="btnISQuarterly" onclick="switchISMode('quarterly')">季度損益表 (近 8 季)</button>
+          <button class="fs-pill-btn" id="btnISAnnual" onclick="switchISMode('annual')">年度損益表 (近 4 年)</button>
+          <input id="isSearch" oninput="renderIncomeTables()" placeholder="搜尋科目（例如：營業收入、毛利、EPS）" style="padding:5px 10px;border:1px solid var(--border);border-radius:6px;font-size:0.84rem;min-width:220px;margin-left:auto;" />
+        </div>
+        <div id="isQuarterlyWrap" class="table-wrap"></div>
+        <div id="isAnnualWrap" class="table-wrap" style="display:none;"></div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Balance Sheet -->
+    <div id="balance_sheet" class="tab-panel">
+      <div class="card">
+        <h3>
+          <span>資產負債表 (單位：新台幣千元)</span>
+          <input id="bsSearch" oninput="renderBSTable()" placeholder="搜尋科目（例如：現金、存貨、資產總計）" style="padding:5px 10px;border:1px solid var(--border);border-radius:6px;font-size:0.84rem;min-width:220px;font-weight:400;" />
+        </h3>
+        <div id="bsTableWrap" class="table-wrap"></div>
+      </div>
+    </div>
+
+    <!-- Tab 4: Cash Flow Statement -->
+    <div id="cash_flow" class="tab-panel">
+      <div class="card">
+        <h3>
+          <span>現金流量表 (單位：新台幣千元)</span>
+          <input id="cfSearch" oninput="renderCFTable()" placeholder="搜尋科目（例如：營業活動、資本支出、投資）" style="padding:5px 10px;border:1px solid var(--border);border-radius:6px;font-size:0.84rem;min-width:220px;font-weight:400;" />
+        </h3>
+        <div id="cfTableWrap" class="table-wrap"></div>
+      </div>
+    </div>
+
+    <!-- Tab 5: Auto Fields & Manual Overrides -->
     <div id="fields" class="tab-panel">
-      <div class="card" style="margin-bottom:12px;">
+      <div class="card">
         <h3>
           <span>GitHub Actions 自動抓取欄位</span>
           <span class="badge badge-auto">唯讀 AUTO</span>
@@ -370,31 +402,7 @@
       </div>
     </div>
 
-    <!-- Tab 3: Preview -->
-    <div id="preview" class="tab-panel">
-      <div class="card">
-        <div class="filter-row">
-          <select id="catFilter" onchange="renderPreviewTable()">
-            <option value="ALL">全部分類</option>
-            <option value="AUTO指標">AUTO指標</option>
-            <option value="月營收">月營收</option>
-            <option value="資產負債表">資產負債表</option>
-            <option value="自由現金流量">自由現金流量</option>
-          </select>
-          <input id="kwFilter" oninput="renderPreviewTable()" placeholder="關鍵字搜尋..." />
-        </div>
-        <div style="max-height:460px; overflow:auto;">
-          <table>
-            <thead>
-              <tr><th>分類</th><th>指標 / 科目</th><th>期間</th><th style="text-align:right;">數值</th></tr>
-            </thead>
-            <tbody id="previewBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- Tab 4: Log -->
+    <!-- Tab 6: Log -->
     <div id="log" class="tab-panel">
       <div class="card">
         <h3>載入與狀態日誌</h3>
@@ -404,13 +412,7 @@
   </div>
 
   <script>
-    const DEFAULT_STOCKS = [
-      ["2330", "台積電"], ["2454", "聯發科"], ["2317", "鴻海"], ["2308", "台達電"],
-      ["3711", "日月光投控"], ["2383", "台光電"], ["2881", "富邦金"], ["2891", "中信金"],
-      ["2887", "台新新光金"], ["2886", "兆豐金"], ["2884", "玉山金"], ["2382", "廣達"],
-      ["3231", "緯創"], ["3443", "創意"], ["2327", "國巨*"], ["1301", "台塑"],
-      ["6446", "藥華藥"], ["3037", "欣興"], ["2344", "華邦電"], ["2368", "金像電"],
-    ];
+    const DEFAULT_STOCKS = ["3017", "3324", "2383", "6274", "2368", "3037", "3715", "2059", "8210", "3533", "2308", "2301", "1519", "1503", "1513", "1514", "2357", "3008", "2327", "2492", "3026", "6173", "2478", "2472", "2375", "6449", "2634", "8033", "5222", "1301", "1303", "1326", "6505", "2002", "1101", "1216", "2912", "2207", "2603", "2609", "2618", "1476", "1477", "9921", "2049", "1590", "1536", "4576"];
 
     const AUTO_FIELD_DEFS = [
       { key: "company_name", label: "公司名稱" },
@@ -428,43 +430,29 @@
       { key: "latest_rev_yoy", label: "最新單月營收 YoY (%)" },
     ];
 
-    const FALLBACK_SAMPLE = {
-      stock_id: "2330",
-      updated_at: "離線範例資料（部署 GitHub Pages 並執行 v5 腳本後自動切換）",
+    const EMPTY_REPORT = {
+      stock_id: "3017",
+      updated_at: "尚未載入 JSON（請執行 fetch_dream_report-v6.py）",
       source_mode: "offline_sample",
-      cache_meta: {
-        last_per_date: "範例",
-        last_sh_date: "範例",
-        last_inst_date: "範例",
-        last_margin_date: "範例",
-        last_rev_period: "範例",
-        last_fs_quarter: "範例",
-      },
-      auto_metrics: {
-        company_name: "台積電（離線範例）",
-        paid_in_capital_m: null,
-        business_desc: "請於 GitHub Actions 執行 fetch_dream_report-v5.py 產生真實 data/*.json",
-        auto_score: null,
-        pe: null,
-        pb: null,
-        dividend_yield: null,
-        foreign_pct: null,
-        margin_ratio: null,
-        inventory_days: null,
-        operating_margin: null,
-        net_margin: null,
-        latest_rev_yoy: null,
-      },
+      cache_meta: {},
+      auto_metrics: { company_name: "等待數據" },
       inst_summary_20d: { foreign_net_lots: 0, trust_net_lots: 0, dealer_net_lots: 0 },
       revenue_12m: [],
       assets_trend: [],
       bs_latest: [],
       pe_pb_band: [],
       cf_summary: [],
+      financial_statements: {
+        income_quarterly: { periods: [], rows: [] },
+        income_annual: { periods: [], rows: [] },
+        balance_sheet: { periods: [], rows: [] },
+        cash_flow: { periods: [], rows: [] },
+      },
     };
 
-    let currentReport = FALLBACK_SAMPLE;
+    let currentReport = EMPTY_REPORT;
     let charts = {};
+    let currentISMode = "quarterly";
 
     function logMsg(msg) {
       const box = document.getElementById("logBox");
@@ -480,35 +468,32 @@
 
     function populateDefaultSelect() {
       const sel = document.getElementById("stockSelect");
-      sel.innerHTML = DEFAULT_STOCKS.map(([id, name]) => `<option value="${id}">${id} ${name}</option>`).join("");
+      sel.innerHTML = DEFAULT_STOCKS.map(id => `<option value="${id}">${id}</option>`).join("");
     }
 
     function getOverrides(stockId) {
-      try {
-        return JSON.parse(localStorage.getItem("dream_report_overrides_v4") || "{}")[stockId] || {};
-      } catch {
-        return {};
-      }
+      try { return JSON.parse(localStorage.getItem("dream_report_overrides_v5") || "{}")[stockId] || {}; }
+      catch { return {}; }
     }
 
     function saveOverrides() {
       const sid = currentReport.stock_id;
-      const all = JSON.parse(localStorage.getItem("dream_report_overrides_v4") || "{}");
+      const all = JSON.parse(localStorage.getItem("dream_report_overrides_v5") || "{}");
       all[sid] = {
         score: document.getElementById("ov_score").value.trim(),
         target_pe: document.getElementById("ov_target_pe").value.trim(),
         notes: document.getElementById("ov_notes").value.trim(),
       };
-      localStorage.setItem("dream_report_overrides_v4", JSON.stringify(all));
+      localStorage.setItem("dream_report_overrides_v5", JSON.stringify(all));
       renderAll();
       logMsg(`已儲存 ${sid} 主觀覆寫至 localStorage。`);
     }
 
     function clearOverrides() {
       const sid = currentReport.stock_id;
-      const all = JSON.parse(localStorage.getItem("dream_report_overrides_v4") || "{}");
+      const all = JSON.parse(localStorage.getItem("dream_report_overrides_v5") || "{}");
       delete all[sid];
-      localStorage.setItem("dream_report_overrides_v4", JSON.stringify(all));
+      localStorage.setItem("dream_report_overrides_v5", JSON.stringify(all));
       loadOverridesToForm(sid);
       renderAll();
       logMsg(`已清除 ${sid} 主觀覆寫。`);
@@ -521,6 +506,58 @@
       document.getElementById("ov_notes").value = ov.notes || "";
     }
 
+    function switchISMode(mode) {
+      currentISMode = mode;
+      document.getElementById("btnISQuarterly").classList.toggle("active", mode === "quarterly");
+      document.getElementById("btnISAnnual").classList.toggle("active", mode === "annual");
+      document.getElementById("isQuarterlyWrap").style.display = mode === "quarterly" ? "block" : "none";
+      document.getElementById("isAnnualWrap").style.display = mode === "annual" ? "block" : "none";
+    }
+
+    function renderMatrixTable(containerId, matrix, searchText, fallbackHint) {
+      const wrap = document.getElementById(containerId);
+      if (!matrix || !matrix.periods || matrix.periods.length === 0 || !matrix.rows || matrix.rows.length === 0) {
+        wrap.innerHTML = `<div class="empty-hint">${fallbackHint || "尚無財報明細資料，請使用 fetch_dream_report-v6.py 更新 data/*.json。"}</div>`;
+        return;
+      }
+      const kw = (searchText || "").trim().toLowerCase();
+      const rows = matrix.rows.filter(r => !kw || String(r.name || "").toLowerCase().includes(kw) || String(r.type || "").toLowerCase().includes(kw));
+      if (rows.length === 0) {
+        wrap.innerHTML = `<div class="empty-hint">找不到符合「${searchText}」的科目。</div>`;
+        return;
+      }
+      const thead = `<thead><tr><th class="sticky-col">科目名稱</th>${matrix.periods.map(p => `<th style="text-align:right;">${p}</th>`).join("")}</tr></thead>`;
+      const tbody = `<tbody>${rows.map(r => {
+        const isEps = String(r.type || "").toUpperCase() === "EPS" || String(r.name || "").includes("每股盈餘");
+        const cells = r.values.map(v => {
+          if (v === null || v === undefined || Number.isNaN(Number(v))) return `<td class="num">—</td>`;
+          const negCls = Number(v) < 0 ? " neg" : "";
+          return `<td class="num${negCls}">${fmtNum(v, isEps ? 2 : 0)}</td>`;
+        }).join("");
+        return `<tr><td class="sticky-col" title="${r.type || ""}">${r.name}</td>${cells}</tr>`;
+      }).join("")}</tbody>`;
+      wrap.innerHTML = `<table>${thead}${tbody}</table>`;
+    }
+
+    function renderIncomeTables() {
+      const kw = document.getElementById("isSearch").value;
+      const fs = currentReport.financial_statements || {};
+      renderMatrixTable("isQuarterlyWrap", fs.income_quarterly, kw, "尚無季度損益表資料，請以 fetch_dream_report-v6.py 重新抓取。");
+      renderMatrixTable("isAnnualWrap", fs.income_annual, kw, "尚無年度損益表資料，請以 fetch_dream_report-v6.py 重新抓取。");
+    }
+
+    function renderBSTable() {
+      const kw = document.getElementById("bsSearch").value;
+      const fs = currentReport.financial_statements || {};
+      renderMatrixTable("bsTableWrap", fs.balance_sheet, kw, "尚無資產負債表矩陣資料，請以 fetch_dream_report-v6.py 重新抓取。");
+    }
+
+    function renderCFTable() {
+      const kw = document.getElementById("cfSearch").value;
+      const fs = currentReport.financial_statements || {};
+      renderMatrixTable("cfTableWrap", fs.cash_flow, kw, "尚無現金流量表矩陣資料，請以 fetch_dream_report-v6.py 重新抓取。");
+    }
+
     async function loadManifest() {
       populateDefaultSelect();
       try {
@@ -528,20 +565,15 @@
         if (!resp.ok) throw new Error("HTTP " + resp.status);
         const manifest = await resp.json();
         const sel = document.getElementById("stockSelect");
-        if (manifest.stocks && manifest.stocks.length > 0) {
-          sel.innerHTML = manifest.stocks.map(s => `<option value="${s.stock_id}">${s.stock_id} ${s.company_name || ""}</option>`).join("");
-          logMsg(`成功讀取 manifest.json（共 ${manifest.stocks.length} 檔，本輪更新 ${manifest.last_run_updated_count ?? "—"} 檔）。`);
-          if (manifest.last_run_aborted_reason) {
-            logMsg(`[熔斷紀錄] ${manifest.last_run_aborted_reason}`);
-          }
-          await loadStockData(manifest.stocks[0].stock_id);
-        } else {
-          renderAll();
-        }
+        const nameMap = {};
+        (manifest.stocks || []).forEach(s => { nameMap[s.stock_id] = s.company_name || ""; });
+        sel.innerHTML = DEFAULT_STOCKS.map(id => `<option value="${id}">${id} ${nameMap[id] || ""}</option>`).join("");
+        logMsg(`成功讀取 manifest.json（已收錄 ${manifest.stocks?.length || 0} 檔）。`);
+        const firstReady = (manifest.stocks && manifest.stocks.length > 0) ? manifest.stocks[0].stock_id : DEFAULT_STOCKS[0];
+        await loadStockData(firstReady);
       } catch (e) {
-        logMsg(`尚未讀取到 ./data/manifest.json (${e.message})，顯示離線等待狀態。請於 GitHub Actions 執行 fetch_dream_report-v5.py。`);
-        currentReport = FALLBACK_SAMPLE;
-        document.getElementById("statusText").textContent = "尚未偵測到 data/manifest.json — 請先執行 GitHub Actions 產生數據";
+        logMsg(`尚未讀取到 ./data/manifest.json (${e.message})。請於 GitHub Actions 執行 fetch_dream_report-v6.py。`);
+        document.getElementById("statusText").textContent = "尚未偵測到 data/manifest.json — 請先執行 GitHub Actions";
         renderAll();
       }
     }
@@ -558,8 +590,8 @@
         document.getElementById("statusText").textContent = `已載入 ${stockId} ${currentReport.auto_metrics?.company_name || ""}（${currentReport.source_mode || "auto"}）`;
         logMsg(`成功載入 ./data/${stockId}.json（更新時間：${currentReport.updated_at}）`);
       } catch (e) {
-        currentReport = { ...FALLBACK_SAMPLE, stock_id: stockId };
-        document.getElementById("statusText").textContent = `找不到 ${stockId}.json — 請確認已在 stocks.txt 並執行 Actions`;
+        currentReport = { ...EMPTY_REPORT, stock_id: stockId };
+        document.getElementById("statusText").textContent = `找不到 ${stockId}.json — 請確認已執行 v6 腳本`;
         logMsg(`讀取失敗：${e.message}`);
       }
       loadOverridesToForm(currentReport.stock_id);
@@ -569,40 +601,18 @@
     function renderCachePills() {
       const cm = currentReport.cache_meta || {};
       const items = [
-        ["PE/PB", cm.last_per_date],
-        ["外資持股", cm.last_sh_date],
-        ["三大法人", cm.last_inst_date],
-        ["融資融券", cm.last_margin_date],
-        ["月營收", cm.last_rev_period],
-        ["季報", cm.last_fs_quarter],
+        ["PE/PB", cm.last_per_date], ["外資持股", cm.last_sh_date], ["三大法人", cm.last_inst_date],
+        ["融資融券", cm.last_margin_date], ["月營收", cm.last_rev_period], ["季報", cm.last_fs_quarter],
       ];
-      document.getElementById("cachePills").innerHTML = items.map(
-        ([k, v]) => `<span class="pill">快取 ${k}：<strong>${v || "尚未抓取"}</strong></span>`
-      ).join("");
+      document.getElementById("cachePills").innerHTML = items.map(([k, v]) => `<span class="pill">快取 ${k}：<strong>${v || "尚未抓取"}</strong></span>`).join("");
     }
 
     function renderAutoFieldsGrid() {
       const m = currentReport.auto_metrics || {};
       document.getElementById("autoFieldsGrid").innerHTML = AUTO_FIELD_DEFS.map(def => {
         const val = m[def.key] === null || m[def.key] === undefined ? "—" : m[def.key];
-        return `<div class="field auto">
-          <label>${def.label}</label>
-          <input type="text" readonly value="${String(val).replace(/"/g, '&quot;')}" />
-        </div>`;
+        return `<div class="field auto"><label>${def.label}</label><input type="text" readonly value="${String(val).replace(/"/g, '&quot;')}" /></div>`;
       }).join("");
-    }
-
-    function renderPreviewTable() {
-      const cat = document.getElementById("catFilter").value;
-      const kw = document.getElementById("kwFilter").value.trim().toLowerCase();
-      const rows = [];
-      const m = currentReport.auto_metrics || {};
-      AUTO_FIELD_DEFS.forEach(d => rows.push({ cat: "AUTO指標", name: d.label, period: (currentReport.updated_at || "").slice(0, 10), val: m[d.key] ?? "—" }));
-      (currentReport.revenue_12m || []).forEach(r => rows.push({ cat: "月營收", name: `單月營收 (千元) / YoY ${r.yoy_pct ?? "—"}%`, period: r.period, val: fmtNum(r.revenue_k) }));
-      (currentReport.bs_latest || []).forEach(r => rows.push({ cat: "資產負債表", name: `${r.name} (千元)`, period: r.date, val: fmtNum(r.value_k) }));
-      (currentReport.cf_summary || []).forEach(r => rows.push({ cat: "自由現金流量", name: `OCF ${fmtNum(r.ocf_k)} / ICF ${fmtNum(r.icf_k)} / FCF`, period: r.date, val: fmtNum(r.fcf_k) }));
-      const filtered = rows.filter(r => (cat === "ALL" || r.cat === cat) && (!kw || r.name.toLowerCase().includes(kw) || r.cat.toLowerCase().includes(kw)));
-      document.getElementById("previewBody").innerHTML = filtered.map(r => `<tr><td>${r.cat}</td><td>${r.name}</td><td>${r.period}</td><td class="num">${r.val}</td></tr>`).join("");
     }
 
     function destroyChart(id) { if (charts[id]) charts[id].destroy(); }
@@ -634,8 +644,7 @@
           ],
         },
         options: {
-          responsive: true, maintainAspectRatio: false,
-          plugins: { legend: { position: "bottom" } },
+          responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } },
           scales: { y: { position: "left" }, y1: { position: "right", grid: { drawOnChartArea: false } } },
         },
       });
@@ -652,8 +661,7 @@
           ],
         },
         options: {
-          responsive: true, maintainAspectRatio: false,
-          plugins: { legend: { position: "bottom" } },
+          responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } },
           scales: { y: { position: "left" }, y1: { position: "right", grid: { drawOnChartArea: false } } },
         },
       });
@@ -684,10 +692,7 @@
         },
         options: {
           responsive: true, maintainAspectRatio: false,
-          plugins: {
-            legend: { position: "bottom" },
-            tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtNum(ctx.raw)} 千元` } },
-          },
+          plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtNum(ctx.raw)} 千元` } } },
           scales: { y: { ticks: { callback: v => Number(v).toLocaleString("zh-Hant") } } },
         },
       });
@@ -713,7 +718,9 @@
 
       renderCachePills();
       renderAutoFieldsGrid();
-      renderPreviewTable();
+      renderIncomeTables();
+      renderBSTable();
+      renderCFTable();
       renderCharts();
     }
 
