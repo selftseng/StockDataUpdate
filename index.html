@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台股夢幻報表自動更新工具 (Web 版 GUI v12)</title>
+  <title>台股夢幻報表自動更新工具 (Web 版 GUI v13)</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -313,7 +313,7 @@
 <body>
   <header>
     <div>
-      <h1>台股夢幻報表自動更新工具 (Web 版 GUI v12)</h1>
+      <h1>台股夢幻報表自動更新工具 (Web 版 GUI v13)</h1>
       <div class="subtitle">股價量 × 獲利三率 × ROE/ROA × 存貨週轉 × 完整財報表｜49 檔觀察清單</div>
     </div>
     <div class="toolbar">
@@ -494,13 +494,15 @@
             <div id="stancePreviewText" style="margin-top:4px;font-size:0.76rem;color:#475569;font-weight:600;">提示詞立場：客觀中立描述（未評等）</div>
           </div>
           <div class="field manual" style="grid-column: 1 / -1;">
+            <label style="margin-bottom:6px;">法說會重點 / 分析師原始備註（可貼上逐字稿或上傳文字檔）</label>
             <div class="file-upload-bar">
-              <label style="margin:0;">法說會重點 / 分析師原始備註（可貼上逐字稿或上傳文字檔）</label>
               <label class="btn-upload" for="notesFileInput">
                 上傳文字檔 (.txt/.md)
                 <input type="file" id="notesFileInput" accept=".txt,.md,.csv" style="display:none;" onchange="loadNotesFromFile(event)" />
               </label>
-              <button type="button" class="btn btn-copy-prompt" style="padding:4px 10px;font-size:0.78rem;" onclick="copyAIPrompt()">複製 AI 分析提示詞</button>
+              <button type="button" class="btn btn-save" style="padding:4px 10px;font-size:0.78rem;" onclick="saveOverrides()">儲存本次覆寫</button>
+              <button type="button" class="btn btn-secondary" style="padding:4px 10px;font-size:0.78rem;" onclick="clearOverrides()">清除覆寫記錄</button>
+              <button type="button" class="btn btn-copy-prompt" style="padding:4px 10px;font-size:0.78rem;margin-left:auto;" onclick="copyAIPrompt()">複製 AI 分析提示詞</button>
             </div>
             <textarea id="ov_notes" rows="5" placeholder="輸入或貼上法說會重點、產業動態、管理層展望等文字..."></textarea>
           </div>
@@ -509,12 +511,8 @@
             <textarea id="ov_ai_summary" rows="6" placeholder="貼回 AI 產出的三段內容（保留「一、結論及評價」、「二、財務體質點評」、「三、營運展望與潛在風險」標題，匯出 Word 時會自動拆入對應章節）"></textarea>
           </div>
         </div>
-        <div style="margin-top:12px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
-          <div style="display:flex; flex-wrap:wrap; gap:8px;">
-            <button class="btn btn-save" onclick="saveOverrides()">儲存本次覆寫</button>
-            <button class="btn btn-secondary" onclick="clearOverrides()">清除覆寫記錄</button>
-          </div>
-          <button type="button" class="btn btn-copy-prompt" onclick="copyAIPrompt()">複製分析提示詞</button>
+        <div style="margin-top:12px; display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn btn-export-word" onclick="exportInvestmentReportWord()">匯出報告</button>
         </div>
       </div>
     </div>
@@ -918,6 +916,63 @@ ${notesRaw}
       return s.split(/\n+/).map(line => `<p style="margin:3pt 0;font-size:10pt;line-height:1.5;">${escHtml(line)}</p>`).join("");
     }
 
+    function captureChartDataUrl(canvasId) {
+      const srcCanvas = document.getElementById(canvasId);
+      if (!srcCanvas || !srcCanvas.width || !srcCanvas.height) return "";
+      try {
+        const tmp = document.createElement("canvas");
+        tmp.width = srcCanvas.width;
+        tmp.height = srcCanvas.height;
+        const ctx = tmp.getContext("2d");
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, tmp.width, tmp.height);
+        ctx.drawImage(srcCanvas, 0, 0);
+        return tmp.toDataURL("image/png");
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function buildWordChartsSection() {
+      const imgCell = (title, canvasId, widthPx) => {
+        const dataUrl = captureChartDataUrl(canvasId);
+        if (!dataUrl) {
+          return `<td style="border:1px solid #CBD5E1;padding:6px;text-align:center;color:#64748B;font-size:9pt;">
+            <div style="font-weight:bold;color:#1B365D;margin-bottom:4px;">${escHtml(title)}</div>
+            （尚未產生圖表影像）
+          </td>`;
+        }
+        return `<td style="border:1px solid #CBD5E1;padding:6px;text-align:center;vertical-align:top;">
+          <div style="font-weight:bold;color:#1B365D;font-size:9.5pt;margin-bottom:4px;text-align:left;">${escHtml(title)}</div>
+          <img src="${dataUrl}" width="${widthPx}" style="width:100%;max-width:${widthPx}px;height:auto;display:block;margin:0 auto;" alt="${escHtml(title)}" />
+        </td>`;
+      };
+
+      const fullRow = (title, canvasId) => `<tr><td colspan="2" style="border:1px solid #CBD5E1;padding:6px;text-align:center;vertical-align:top;">
+        <div style="font-weight:bold;color:#1B365D;font-size:9.5pt;margin-bottom:4px;text-align:left;">${escHtml(title)}</div>
+        ${captureChartDataUrl(canvasId)
+          ? `<img src="${captureChartDataUrl(canvasId)}" width="640" style="width:100%;max-width:640px;height:auto;display:block;margin:0 auto;" alt="${escHtml(title)}" />`
+          : '<span style="color:#64748B;font-size:9pt;">（尚未產生圖表影像）</span>'}
+      </td></tr>`;
+
+      return `<table style="border-collapse:collapse;width:100%;margin-bottom:10pt;">
+        ${fullRow("1. 股價走勢與交易量（收盤價 元 / 成交量 張）", "priceVolChart")}
+        <tr>
+          ${imgCell("2. 季度毛利率 / 營益率 / 淨利率 (%)", "profitabilityChart", 310)}
+          ${imgCell("3. 季度 ROE 與 ROA 走勢 (單季 %)", "roeRoaChart", 310)}
+        </tr>
+        <tr>
+          ${imgCell("4. 存貨 (千元) 與存貨週轉天數 (天)", "inventoryChart", 310)}
+          ${imgCell("5. 近 12 個月營收 (千元) 與 YoY (%)", "revenueChart", 310)}
+        </tr>
+        <tr>
+          ${imgCell("6. PE / PB 評價走勢", "pepbChart", 310)}
+          ${imgCell("7. 近 20 日三大法人買賣超 (張)", "instChart", 310)}
+        </tr>
+        ${fullRow("8. 單季自由現金流量 OCF / ICF / FCF (千元)", "cfChart")}
+      </table>`;
+    }
+
     function exportInvestmentReportWord() {
       const m = currentReport.auto_metrics || {};
       const fs = currentReport.financial_statements || {};
@@ -1043,19 +1098,22 @@ ${notesRaw}
   ${buildWordMatrixTable("2-3 資產負債表（近 6 季）", fs.balance_sheet, 55)}
   ${buildWordMatrixTable("2-4 現金流量表（近 6 季）", fs.cash_flow, 55)}
 
-  <h2>三、統整表 — 近期月營收</h2>
+  <h2>三、財務數字圖表（自動嵌入網頁圖表）</h2>
+  ${buildWordChartsSection()}
+
+  <h2>四、統整表 — 近期月營收</h2>
   <table style="border-collapse:collapse;width:100%;font-size:9pt;margin-bottom:8pt;">
     ${revTableRows}
   </table>
 
-  <h2>四、營運展望與潛在風險（AI 彙整 &amp; 分析師備註）</h2>
+  <h2>五、營運展望與潛在風險（AI 彙整 &amp; 分析師備註）</h2>
   <div class="note-box">
     ${aiSec3Html}
     ${rawNotesHtml}
   </div>
 
   <p style="margin-top:14pt;font-size:8pt;color:#64748B;text-align:right;">
-    資料來源：FinMind / TWSE OpenAPI / 台股夢幻報表 Web GUI v12｜資料更新時間：${escHtml(currentReport.updated_at || "—")}
+    資料來源：FinMind / TWSE OpenAPI / 台股夢幻報表 Web GUI v13｜資料更新時間：${escHtml(currentReport.updated_at || "—")}
   </p>
   <div class="ai-toast" id="aiToast"></div>
 </body>
