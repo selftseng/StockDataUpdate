@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台股夢幻報表自動更新工具 (Web 版 GUI v13)</title>
+  <title>台股夢幻報表自動更新工具 (Web 版 GUI v14)</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -313,7 +313,7 @@
 <body>
   <header>
     <div>
-      <h1>台股夢幻報表自動更新工具 (Web 版 GUI v13)</h1>
+      <h1>台股夢幻報表自動更新工具 (Web 版 GUI v14)</h1>
       <div class="subtitle">股價量 × 獲利三率 × ROE/ROA × 存貨週轉 × 完整財報表｜49 檔觀察清單</div>
     </div>
     <div class="toolbar">
@@ -937,26 +937,27 @@ ${notesRaw}
       const imgCell = (title, canvasId, widthPx) => {
         const dataUrl = captureChartDataUrl(canvasId);
         if (!dataUrl) {
-          return `<td style="border:1px solid #CBD5E1;padding:6px;text-align:center;color:#64748B;font-size:9pt;">
+          return `<td style="border:1px solid #CBD5E1;padding:6px;text-align:center;color:#64748B;font-size:9pt;width:50%;">
             <div style="font-weight:bold;color:#1B365D;margin-bottom:4px;">${escHtml(title)}</div>
             （尚未產生圖表影像）
           </td>`;
         }
-        return `<td style="border:1px solid #CBD5E1;padding:6px;text-align:center;vertical-align:top;">
+        return `<td style="border:1px solid #CBD5E1;padding:6px;text-align:center;vertical-align:top;width:50%;">
           <div style="font-weight:bold;color:#1B365D;font-size:9.5pt;margin-bottom:4px;text-align:left;">${escHtml(title)}</div>
           <img src="${dataUrl}" width="${widthPx}" style="width:100%;max-width:${widthPx}px;height:auto;display:block;margin:0 auto;" alt="${escHtml(title)}" />
         </td>`;
       };
 
-      const fullRow = (title, canvasId) => `<tr><td colspan="2" style="border:1px solid #CBD5E1;padding:6px;text-align:center;vertical-align:top;">
-        <div style="font-weight:bold;color:#1B365D;font-size:9.5pt;margin-bottom:4px;text-align:left;">${escHtml(title)}</div>
-        ${captureChartDataUrl(canvasId)
-          ? `<img src="${captureChartDataUrl(canvasId)}" width="640" style="width:100%;max-width:640px;height:auto;display:block;margin:0 auto;" alt="${escHtml(title)}" />`
+      const fullUrl = captureChartDataUrl("priceVolChart");
+      const fullRow = `<tr><td colspan="2" style="border:1px solid #CBD5E1;padding:6px;text-align:center;vertical-align:top;">
+        <div style="font-weight:bold;color:#1B365D;font-size:9.5pt;margin-bottom:4px;text-align:left;">1. 股價走勢與交易量（收盤價 元 / 成交量 張）</div>
+        ${fullUrl
+          ? `<img src="${fullUrl}" width="640" style="width:100%;max-width:640px;height:auto;display:block;margin:0 auto;" alt="1. 股價走勢與交易量" />`
           : '<span style="color:#64748B;font-size:9pt;">（尚未產生圖表影像）</span>'}
       </td></tr>`;
 
       return `<table style="border-collapse:collapse;width:100%;margin-bottom:10pt;">
-        ${fullRow("1. 股價走勢與交易量（收盤價 元 / 成交量 張）", "priceVolChart")}
+        ${fullRow}
         <tr>
           ${imgCell("2. 季度毛利率 / 營益率 / 淨利率 (%)", "profitabilityChart", 310)}
           ${imgCell("3. 季度 ROE 與 ROA 走勢 (單季 %)", "roeRoaChart", 310)}
@@ -965,54 +966,279 @@ ${notesRaw}
           ${imgCell("4. 存貨 (千元) 與存貨週轉天數 (天)", "inventoryChart", 310)}
           ${imgCell("5. 近 12 個月營收 (千元) 與 YoY (%)", "revenueChart", 310)}
         </tr>
-        <tr>
-          ${imgCell("6. PE / PB 評價走勢", "pepbChart", 310)}
-          ${imgCell("7. 近 20 日三大法人買賣超 (張)", "instChart", 310)}
-        </tr>
-        ${fullRow("8. 單季自由現金流量 OCF / ICF / FCF (千元)", "cfChart")}
       </table>`;
+    }
+
+    function fmtAcctNum(v, digits = 0) {
+      if (v === null || v === undefined || Number.isNaN(Number(v))) return "—";
+      const n = Number(v);
+      const absStr = Math.abs(n).toLocaleString("zh-Hant", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+      return n < 0 ? `(${absStr})` : absStr;
+    }
+
+    function fmtPct1(v) {
+      if (v === null || v === undefined || Number.isNaN(Number(v)) || !Number.isFinite(Number(v))) return "N.A.";
+      return Number(v).toFixed(1);
+    }
+
+    function formatShortQuarterLabel(dateStr) {
+      const s = String(dateStr || "");
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return s;
+      const yy = m[1].slice(2);
+      const mm = Number(m[2]);
+      const q = mm <= 3 ? "Q1" : mm <= 6 ? "Q2" : mm <= 9 ? "Q3" : "Q4";
+      return `${yy}${q}`;
+    }
+
+    function lookupRowVal(matrix, periodIdx, keywords) {
+      if (!matrix || !matrix.rows || periodIdx < 0 || periodIdx >= (matrix.periods || []).length) return null;
+      for (const kw of keywords) {
+        const hitExact = matrix.rows.find(r => String(r.type || "").toLowerCase() === kw.toLowerCase() || String(r.name || "") === kw);
+        if (hitExact && hitExact.values[periodIdx] !== null && hitExact.values[periodIdx] !== undefined) {
+          return Number(hitExact.values[periodIdx]);
+        }
+      }
+      for (const kw of keywords) {
+        const hitPart = matrix.rows.find(r => String(r.name || "").includes(kw) || String(r.type || "").toLowerCase().includes(kw.toLowerCase()));
+        if (hitPart && hitPart.values[periodIdx] !== null && hitPart.values[periodIdx] !== undefined) {
+          return Number(hitPart.values[periodIdx]);
+        }
+      }
+      return null;
+    }
+
+    function calcGrowthPct(cur, prev) {
+      if (cur === null || prev === null || prev === undefined || Number.isNaN(cur) || Number.isNaN(prev)) return null;
+      if (prev <= 0) return null;
+      return ((cur - prev) / Math.abs(prev)) * 100.0;
+    }
+
+    function buildStyledIncomeStatementTable(fs, m) {
+      const qMat = fs.income_quarterly || { periods: [], rows: [] };
+      const aMat = fs.income_annual || { periods: [], rows: [] };
+
+      if ((qMat.periods || []).length === 0 && (aMat.periods || []).length === 0) {
+        return `<p style="font-size:10pt;color:#64748B;margin:6pt 0;">（尚無季度或年度損益表資料，請先執行 fetch_dream_report 更新 JSON）</p>`;
+      }
+
+      // 選取近 3 個年度（灰色底）+ 近 4~6 季（白色底），總欄數約 7~8 欄，貼近研究報告排版
+      const aPeriodsAll = aMat.periods || [];
+      const aStart = Math.max(0, aPeriodsAll.length - 3);
+      const aCols = [];
+      for (let i = aStart; i < aPeriodsAll.length; i++) {
+        aCols.push({ kind: "annual", label: String(aPeriodsAll[i]).replace("年", ""), mat: aMat, idx: i });
+      }
+
+      const qPeriodsAll = qMat.periods || [];
+      const maxQ = Math.min(6, Math.max(4, 8 - aCols.length));
+      const qStart = Math.max(0, qPeriodsAll.length - maxQ);
+      const qCols = [];
+      for (let i = qStart; i < qPeriodsAll.length; i++) {
+        qCols.push({ kind: "quarter", label: formatShortQuarterLabel(qPeriodsAll[i]), rawDate: qPeriodsAll[i], mat: qMat, idx: i });
+      }
+
+      const cols = [...aCols, ...qCols];
+      const capK = m.paid_in_capital_m != null ? Math.round(Number(m.paid_in_capital_m) * 1000) : null;
+
+      // 預先抽取各欄數值
+      const extracted = cols.map(c => {
+        const rev = lookupRowVal(c.mat, c.idx, ["Revenue", "營業收入合計", "營業收入淨額", "營業收入"]);
+        const cogs = lookupRowVal(c.mat, c.idx, ["CostOfGoodsSold", "營業成本合計", "營業成本"]);
+        let gross = lookupRowVal(c.mat, c.idx, ["GrossProfit", "營業毛利（毛損）淨額", "營業毛利淨額", "營業毛利"]);
+        if (gross === null && rev !== null && cogs !== null) gross = rev - cogs;
+
+        const selling = lookupRowVal(c.mat, c.idx, ["SellingExpense", "推銷費用"]);
+        const admin = lookupRowVal(c.mat, c.idx, ["AdministrationExpense", "管理費用", "管總費用"]);
+        const rnd = lookupRowVal(c.mat, c.idx, ["ResearchAndDevelopmentExpenses", "研究發展費用"]);
+        let opex = lookupRowVal(c.mat, c.idx, ["OperatingExpenses", "營業費用合計", "營業費用"]);
+        if (opex === null && (selling !== null || admin !== null || rnd !== null)) {
+          opex = (selling || 0) + (admin || 0) + (rnd || 0);
+        }
+
+        const opInc = lookupRowVal(c.mat, c.idx, ["OperatingIncome", "營業利益（損失）", "營業利益", "營業淨利"]);
+        const intInc = lookupRowVal(c.mat, c.idx, ["InterestIncome", "利息收入"]);
+        const intExp = lookupRowVal(c.mat, c.idx, ["FinanceCosts", "InterestExpense", "利息支出", "財務成本"]);
+        const invInc = lookupRowVal(c.mat, c.idx, ["ShareOfProfitOfAssociates", "採用權益法認列", "投資損益"]);
+        const othNonOp = lookupRowVal(c.mat, c.idx, ["OtherIncomeAndExpenses", "OtherGainsAndLosses", "其他利益及損失", "其他收入", "其他收支淨額"]);
+        let nonOpTotal = lookupRowVal(c.mat, c.idx, ["TotalNonoperatingIncomeAndExpenses", "營業外收入及支出合計", "營業外收支淨額合計", "營業外收支合計"]);
+        if (nonOpTotal === null && (intInc !== null || intExp !== null || invInc !== null || othNonOp !== null)) {
+          nonOpTotal = (intInc || 0) - Math.abs(intExp || 0) + (invInc || 0) + (othNonOp || 0);
+        }
+
+        const preTax = lookupRowVal(c.mat, c.idx, ["PreTaxIncome", "稅前淨利（淨損）", "稅前淨利", "繼續營業單位稅前淨利"]);
+        const tax = lookupRowVal(c.mat, c.idx, ["IncomeTaxExpense", "所得稅費用（利益）", "所得稅費用"]);
+        const minority = lookupRowVal(c.mat, c.idx, ["NoncontrollingInterests", "非控制權益淨利", "少數股權"]);
+        const netParent = lookupRowVal(c.mat, c.idx, ["EquityAttributableToOwnersOfParent", "歸屬於母公司業主", "歸屬於母公司", "IncomeAfterTaxes", "本期淨利（淨損）", "本期淨利"]);
+        const eps = lookupRowVal(c.mat, c.idx, ["EPS", "基本每股盈餘", "每股盈餘"]);
+
+        // 找前一季 / 前一年同期供 QoQ / YoY 計算
+        let prevQ = null;
+        let prevY = null;
+        if (c.kind === "quarter") {
+          const qi = c.idx;
+          if (qi - 1 >= 0) prevQ = { mat: qMat, idx: qi - 1 };
+          const yr = Number(String(c.rawDate || "").slice(0, 4));
+          const md = String(c.rawDate || "").slice(4);
+          const pyIdx = qPeriodsAll.findIndex(p => p === `${yr - 1}${md}`);
+          if (pyIdx >= 0) prevY = { mat: qMat, idx: pyIdx };
+        } else {
+          if (c.idx - 1 >= 0) prevY = { mat: aMat, idx: c.idx - 1 };
+        }
+
+        const getPrev = (ref, kws) => ref ? lookupRowVal(ref.mat, ref.idx, kws) : null;
+        const getPrevGross = (ref) => {
+          if (!ref) return null;
+          let g = lookupRowVal(ref.mat, ref.idx, ["GrossProfit", "營業毛利（毛損）淨額", "營業毛利淨額", "營業毛利"]);
+          if (g === null) {
+            const rv = lookupRowVal(ref.mat, ref.idx, ["Revenue", "營業收入合計", "營業收入"]);
+            const cg = lookupRowVal(ref.mat, ref.idx, ["CostOfGoodsSold", "營業成本合計", "營業成本"]);
+            if (rv !== null && cg !== null) g = rv - cg;
+          }
+          return g;
+        };
+
+        return {
+          kind: c.kind,
+          rev, cogs, gross, selling, admin, rnd, opex, opInc,
+          intInc, intExp, invInc, othNonOp, nonOpTotal,
+          preTax, tax, minority, netParent, eps,
+          capK: capK,
+          qoqRev: prevQ ? calcGrowthPct(rev, getPrev(prevQ, ["Revenue", "營業收入合計", "營業收入"])) : null,
+          qoqGross: prevQ ? calcGrowthPct(gross, getPrevGross(prevQ)) : null,
+          qoqOp: prevQ ? calcGrowthPct(opInc, getPrev(prevQ, ["OperatingIncome", "營業利益（損失）", "營業利益"])) : null,
+          qoqPre: prevQ ? calcGrowthPct(preTax, getPrev(prevQ, ["PreTaxIncome", "稅前淨利（淨損）", "稅前淨利"])) : null,
+          qoqNet: prevQ ? calcGrowthPct(netParent, getPrev(prevQ, ["EquityAttributableToOwnersOfParent", "歸屬於母公司", "IncomeAfterTaxes", "本期淨利"])) : null,
+          yoyRev: prevY ? calcGrowthPct(rev, getPrev(prevY, ["Revenue", "營業收入合計", "營業收入"])) : null,
+          yoyGross: prevY ? calcGrowthPct(gross, getPrevGross(prevY)) : null,
+          yoyOp: prevY ? calcGrowthPct(opInc, getPrev(prevY, ["OperatingIncome", "營業利益（損失）", "營業利益"])) : null,
+          yoyPre: prevY ? calcGrowthPct(preTax, getPrev(prevY, ["PreTaxIncome", "稅前淨利（淨損）", "稅前淨利"])) : null,
+          yoyNet: prevY ? calcGrowthPct(netParent, getPrev(prevY, ["EquityAttributableToOwnersOfParent", "歸屬於母公司", "IncomeAfterTaxes", "本期淨利"])) : null,
+          gmr: (rev && gross !== null) ? (gross / rev) * 100.0 : null,
+          omr: (rev && opInc !== null) ? (opInc / rev) * 100.0 : null,
+          pmr: (rev && preTax !== null) ? (preTax / rev) * 100.0 : null,
+          nmr: (rev && netParent !== null) ? (netParent / rev) * 100.0 : null,
+          etr: (preTax && preTax !== 0 && tax !== null) ? (tax / preTax) * 100.0 : null,
+        };
+      });
+
+      const mkRow = (label, getter, opts = {}) => {
+        const { bold = false, indent = false, topBorder = "", bottomBorder = "", bgLabel = "", digits = 0, mode = "acct", hideAnnual = false } = opts;
+        const lblStyle = [
+          "border-left:1px solid #94A3B8",
+          "border-right:1px solid #94A3B8",
+          topBorder ? `border-top:${topBorder}` : "border-top:0.5pt solid #E2E8F0",
+          bottomBorder ? `border-bottom:${bottomBorder}` : "border-bottom:0.5pt solid #E2E8F0",
+          `padding:2px 6px 2px ${indent ? 14 : 6}px`,
+          "text-align:left",
+          bold ? "font-weight:bold" : "font-weight:normal",
+          bgLabel ? `background:${bgLabel}` : "background:#FFFFFF",
+          "white-space:nowrap",
+        ].join(";");
+
+        const tds = extracted.map((ex, i) => {
+          const isAnnual = cols[i].kind === "annual";
+          const bg = isAnnual ? "#D9D9D9" : (bgLabel || "#FFFFFF");
+          const cellStyle = [
+            "border-right:0.5pt solid #CBD5E1",
+            topBorder ? `border-top:${topBorder}` : "border-top:0.5pt solid #E2E8F0",
+            bottomBorder ? `border-bottom:${bottomBorder}` : "border-bottom:0.5pt solid #E2E8F0",
+            "padding:2px 6px",
+            "text-align:right",
+            bold ? "font-weight:bold" : "font-weight:normal",
+            `background:${bg}`,
+            "white-space:nowrap",
+          ].join(";");
+
+          if (hideAnnual && isAnnual) {
+            return `<td style="${cellStyle}"></td>`;
+          }
+          const raw = getter(ex);
+          let txt = "—";
+          if (mode === "acct") {
+            txt = fmtAcctNum(raw, digits);
+          } else if (mode === "pct") {
+            txt = raw === null || raw === undefined ? "N.A." : fmtPct1(raw);
+          } else if (mode === "raw_header") {
+            txt = "";
+          }
+          return `<td style="${cellStyle}">${txt}</td>`;
+        }).join("");
+
+        return `<tr><td style="${lblStyle}">${escHtml(label)}</td>${tds}</tr>`;
+      };
+
+      const mkSectionHeader = (title) => mkRow(title, () => null, { bold: true, mode: "raw_header", topBorder: "1px solid #334155", bottomBorder: "0.5pt solid #94A3B8" });
+
+      const headerRow = `<tr>
+        <th style="border:1px solid #334155;background:#FFFFFF;padding:3px 6px;text-align:left;font-size:8.5pt;">科目（千元）</th>
+        ${cols.map(c => `<th style="border:1px solid #334155;background:${c.kind === "annual" ? "#D9D9D9" : "#FFFFFF"};color:#0F172A;padding:3px 6px;text-align:right;font-size:8.5pt;font-weight:bold;">${escHtml(c.label)}</th>`).join("")}
+      </tr>`;
+
+      const rowsHtml = [
+        mkRow("營業收入淨額", e => e.rev, { bold: true, topBorder: "1.5px solid #0F172A" }),
+        mkRow("營業成本", e => e.cogs),
+        mkRow("營業毛利", e => e.gross, { bold: true, topBorder: "1px solid #0F172A", bottomBorder: "0.5pt solid #94A3B8" }),
+        mkSectionHeader("營業費用"),
+        mkRow("推銷費用", e => e.selling, { indent: true }),
+        mkRow("管總費用", e => e.admin, { indent: true }),
+        mkRow("研究發展費用", e => e.rnd, { indent: true }),
+        mkRow("營業費用合計", e => e.opex, { bold: true, topBorder: "1px solid #334155" }),
+        mkRow("營業淨利(損)", e => e.opInc, { bold: true, topBorder: "1px solid #0F172A", bottomBorder: "1px solid #0F172A" }),
+        mkSectionHeader("營業外收支"),
+        mkRow("利息收入", e => e.intInc, { indent: true }),
+        mkRow("利息支出", e => e.intExp, { indent: true }),
+        mkRow("投資損益淨額", e => e.invInc, { indent: true }),
+        mkRow("其他收支淨額", e => e.othNonOp, { indent: true }),
+        mkRow("營業外收支淨額合計", e => e.nonOpTotal, { bold: true, topBorder: "1px solid #334155" }),
+        mkRow("稅前淨利", e => e.preTax, { bold: true, topBorder: "1px solid #0F172A" }),
+        mkRow("所得稅費用(利益)", e => e.tax),
+        mkRow("少數股權", e => e.minority),
+        mkRow("稅後淨利", e => e.netParent, { bold: true, topBorder: "1px solid #0F172A", bottomBorder: "1px solid #0F172A" }),
+        mkRow("普通股股本", e => e.capK),
+        mkRow("每股盈餘(元)", e => e.eps, { bold: true, digits: 2, bottomBorder: "1.5px solid #0F172A" }),
+        mkSectionHeader("季成長分析 (QoQ,%)"),
+        mkRow("營收成長率", e => e.qoqRev, { mode: "pct", hideAnnual: true }),
+        mkRow("營業毛利成長率", e => e.qoqGross, { mode: "pct", hideAnnual: true }),
+        mkRow("營業利益成長率", e => e.qoqOp, { mode: "pct", hideAnnual: true }),
+        mkRow("稅前淨利成長率", e => e.qoqPre, { mode: "pct", hideAnnual: true }),
+        mkRow("稅後淨利成長率", e => e.qoqNet, { mode: "pct", hideAnnual: true }),
+        mkSectionHeader("年成長分析 (YoY,%)"),
+        mkRow("營收成長率", e => e.yoyRev, { mode: "pct" }),
+        mkRow("營業毛利成長率", e => e.yoyGross, { mode: "pct" }),
+        mkRow("營業利益成長率", e => e.yoyOp, { mode: "pct" }),
+        mkRow("稅前淨利成長率", e => e.yoyPre, { mode: "pct" }),
+        mkRow("稅後淨利成長率", e => e.yoyNet, { mode: "pct" }),
+        mkSectionHeader("獲利分析 (%)"),
+        mkRow("營業毛利率", e => e.gmr, { mode: "pct" }),
+        mkRow("營業利益率", e => e.omr, { mode: "pct" }),
+        mkRow("稅前淨利率", e => e.pmr, { mode: "pct" }),
+        mkRow("稅後淨利率", e => e.nmr, { mode: "pct" }),
+        mkRow("實質所得稅率", e => e.etr, { mode: "pct", bottomBorder: "1.5px solid #0F172A" }),
+      ].join("");
+
+      return `<table style="border-collapse:collapse;width:100%;font-size:8pt;font-family:'Microsoft JhengHei',Arial,sans-serif;border:1px solid #334155;">
+        <thead>${headerRow}</thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+      <p style="font-size:7.5pt;color:#64748B;margin:3pt 0 0;">註：灰底欄位為年度合計（或 YTD），白底欄位為單季數據；負數以括號 () 表示；單位為新台幣千元，每股盈餘為元。</p>`;
     }
 
     function exportInvestmentReportWord() {
       const m = currentReport.auto_metrics || {};
       const fs = currentReport.financial_statements || {};
       const ins = currentReport.inst_summary_20d || { foreign_net_lots: 0, trust_net_lots: 0, dealer_net_lots: 0 };
-      const rv = currentReport.revenue_12m || [];
 
       const sliderVal = Number(document.getElementById("ov_rating_slider").value || 0);
       const ratingObj = getRatingObjByIdx(sliderVal);
       const targetPrice = (document.getElementById("ov_target_price").value || "").trim() || "-";
       const notesRaw = (document.getElementById("ov_notes").value || "").trim();
       const aiSummaryRaw = (document.getElementById("ov_ai_summary").value || "").trim();
-      const aiSec = parseAISummarySections(aiSummaryRaw);
-
-      const aiSec1Html = (aiSec.sec1 || aiSec.fallback)
-        ? `<div style="margin-top:6pt;padding-top:6pt;border-top:1px dashed #94A3B8;">${textBlockToHtml(aiSec.sec1 || aiSec.fallback)}</div>`
-        : "";
-      const aiSec2Html = aiSec.sec2
-        ? `<div style="border:1px solid #CBD5E1;background:#F8FAFC;padding:6px 10px;margin-bottom:8pt;">
-             <p style="margin:0 0 3pt;font-size:10pt;color:#1B365D;"><strong>2-0 財務體質點評（AI 彙整）</strong></p>
-             ${textBlockToHtml(aiSec.sec2)}
-           </div>`
-        : "";
-      const aiSec3Html = aiSec.sec3
-        ? `<div style="margin-bottom:8pt;">
-             <p style="margin:0 0 3pt;font-size:10pt;color:#1B365D;"><strong>AI 整理重點與風險標籤</strong></p>
-             ${textBlockToHtml(aiSec.sec3)}
-           </div>`
-        : "";
-      const rawNotesHtml = notesRaw
-        ? `<div style="${aiSec.sec3 ? 'margin-top:6pt;padding-top:6pt;border-top:1px dashed #94A3B8;' : ''}">
-             ${aiSec.sec3 ? '<p style="margin:0 0 3pt;font-size:9.5pt;color:#475569;"><strong>原始法說會備註 / 筆記</strong></p>' : ''}
-             ${textBlockToHtml(notesRaw)}
-           </div>`
-        : (aiSec.sec3 ? "" : textBlockToHtml("", "（尚未輸入法說會重點或分析師備註）"));
 
       const now = new Date();
       const yyyymmdd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
       const capitalYi = m.paid_in_capital_m != null ? (Number(m.paid_in_capital_m) / 100.0).toFixed(2) : "—";
       const closeStr = m.close_price != null ? fmtNum(m.close_price, 2) : "—";
-      const ratingCodeText = ratingObj.code ? `${ratingObj.code} (${ratingObj.label})` : "未評等";
 
       let upsideHtml = "";
       const tpNum = Number(String(targetPrice).replace(/,/g, ""));
@@ -1021,13 +1247,11 @@ ${notesRaw}
         upsideHtml = `（潛在空間：${upPct >= 0 ? "+" : ""}${upPct.toFixed(1)}%）`;
       }
 
-      const revSlice = rv.slice(-3);
-      const revTableRows = revSlice.length > 0
-        ? `<tr><th style="background:#1B365D;color:#FFFFFF;border:1px solid #94A3B8;padding:4px 6px;">期間</th>${revSlice.map(r => `<th style="background:#1B365D;color:#FFFFFF;border:1px solid #94A3B8;padding:4px 6px;text-align:right;">${escHtml(r.period)}</th>`).join("")}</tr>
-           <tr><td style="border:1px solid #CBD5E1;padding:3px 6px;font-weight:bold;">單月營收 (千元)</td>${revSlice.map(r => `<td style="border:1px solid #CBD5E1;padding:3px 6px;text-align:right;">${fmtNum(r.revenue_k)}</td>`).join("")}</tr>
-           <tr><td style="border:1px solid #CBD5E1;padding:3px 6px;font-weight:bold;">MoM (%)</td>${revSlice.map(r => `<td style="border:1px solid #CBD5E1;padding:3px 6px;text-align:right;">${r.mom_pct != null ? fmtNum(r.mom_pct, 2) + "%" : "—"}</td>`).join("")}</tr>
-           <tr><td style="border:1px solid #CBD5E1;padding:3px 6px;font-weight:bold;">YoY (%)</td>${revSlice.map(r => `<td style="border:1px solid #CBD5E1;padding:3px 6px;text-align:right;">${r.yoy_pct != null ? fmtNum(r.yoy_pct, 2) + "%" : "—"}</td>`).join("")}</tr>`
-        : `<tr><td style="border:1px solid #CBD5E1;padding:4px 6px;">尚無月營收資料</td></tr>`;
+      const geminiContentHtml = aiSummaryRaw
+        ? textBlockToHtml(aiSummaryRaw)
+        : (notesRaw
+            ? `<p style="margin:2pt 0 4pt;font-size:9pt;color:#64748B;">（尚未貼入 Gemini 分析結果，暫時帶入原始備註）</p>${textBlockToHtml(notesRaw)}`
+            : `<p style="margin:3pt 0;font-size:10pt;color:#64748B;">（尚未貼入 Gemini 回覆內容）</p>`);
 
       const docHtml = `<!DOCTYPE html>
 <html xmlns:o="urn:schemas-microsoft-com:office:office"
@@ -1037,85 +1261,84 @@ ${notesRaw}
   <meta charset="utf-8" />
   <title>${yyyymmdd}${escHtml(m.company_name || "")}${escHtml(currentReport.stock_id)}</title>
   <style>
-    @page { size: A4; margin: 1.8cm 1.5cm; }
-    body { font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif; color: #1E293B; font-size: 10pt; }
-    h1 { font-size: 16pt; color: #1B365D; text-align: center; margin: 0 0 8pt; }
-    h2 { font-size: 12pt; color: #FFFFFF; background: #1B365D; padding: 4px 8px; margin: 12pt 0 6pt; }
-    table.meta { width: 100%; border-collapse: collapse; margin-bottom: 10pt; font-size: 9.5pt; }
+    @page { size: A4; margin: 1.4cm 1.2cm; }
+    body { font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif; color: #1E293B; font-size: 9.5pt; }
+    h1 { font-size: 15pt; color: #1B365D; text-align: center; margin: 0 0 8pt; }
+    h2 { font-size: 11pt; color: #FFFFFF; background: #1B365D; padding: 4px 8px; margin: 11pt 0 6pt; }
+    table.meta { width: 100%; border-collapse: collapse; margin-bottom: 8pt; font-size: 9pt; }
     table.meta td { border: 1px solid #64748B; padding: 4px 6px; vertical-align: middle; }
     table.meta td.lbl { background: #EBF5FB; color: #1B365D; font-weight: bold; width: 13%; text-align: center; }
     .note-box { border: 1px solid #CBD5E1; background: #F8FAFC; padding: 8px 10px; }
   </style>
 </head>
 <body>
-  <h1>上市/櫃公司訪談報告</h1>
+  <h1>台股研究報告 — ${escHtml(currentReport.stock_id)} ${escHtml(m.company_name || "")}</h1>
+
+  <!-- 最上方：網站中的個股基本資料 -->
   <table class="meta">
-    <tr>
-      <td class="lbl">訪談編號</td>
-      <td colspan="5">${yyyymmdd}-${escHtml(currentReport.stock_id)}</td>
-    </tr>
     <tr>
       <td class="lbl">公司代號</td>
       <td>${escHtml(currentReport.stock_id)}</td>
       <td class="lbl">公司名稱</td>
       <td>${escHtml(m.company_name || "—")}</td>
-      <td class="lbl">行業別 / 業務</td>
-      <td>${escHtml((m.business_desc || "—").slice(0, 40))}</td>
-    </tr>
-    <tr>
-      <td class="lbl">訪談方式</td>
-      <td colspan="2">2</td>
-      <td colspan="3" style="font-size:8.5pt;color:#475569;">代號說明：1.個別訪談 2.法說會 3.電訪 4.財報更新 5.目標價更新</td>
-    </tr>
-    <tr>
-      <td class="lbl">股本(億)</td>
-      <td>${capitalYi}</td>
-      <td class="lbl">收盤價(元)</td>
-      <td>${closeStr}</td>
       <td class="lbl">報告日期</td>
       <td>${yyyymmdd}</td>
     </tr>
     <tr>
-      <td class="lbl">投資建議</td>
-      <td colspan="2"><strong>${escHtml(ratingCodeText)}</strong>（1.買進 2.賣出 3.中立）</td>
-      <td class="lbl">目標價位(元)</td>
-      <td colspan="2"><strong>${escHtml(targetPrice)}</strong> ${escHtml(upsideHtml)}</td>
+      <td class="lbl">主要業務</td>
+      <td colspan="5">${escHtml(m.business_desc || "—")}</td>
+    </tr>
+    <tr>
+      <td class="lbl">實收資本額</td>
+      <td>${capitalYi} 億元</td>
+      <td class="lbl">收盤價</td>
+      <td>${closeStr} 元</td>
+      <td class="lbl">自動評分</td>
+      <td>${m.auto_score ?? "—"} / 10</td>
+    </tr>
+    <tr>
+      <td class="lbl">投資評等</td>
+      <td><strong>${escHtml(ratingObj.label)}</strong></td>
+      <td class="lbl">目標價</td>
+      <td colspan="3"><strong>${escHtml(targetPrice)}</strong> 元 ${escHtml(upsideHtml)}</td>
+    </tr>
+    <tr>
+      <td class="lbl">PE / PB</td>
+      <td>${fmtNum(m.pe, 2)}x / ${fmtNum(m.pb, 2)}x</td>
+      <td class="lbl">殖利率</td>
+      <td>${m.dividend_yield != null ? fmtNum(m.dividend_yield, 2) + "%" : "—"}</td>
+      <td class="lbl">最新營收YoY</td>
+      <td>${m.latest_rev_yoy != null ? fmtNum(m.latest_rev_yoy, 2) + "%" : "—"}</td>
+    </tr>
+    <tr>
+      <td class="lbl">外資持股</td>
+      <td>${m.foreign_pct != null ? fmtNum(m.foreign_pct, 2) + "%" : "—"}</td>
+      <td class="lbl">融資使用率</td>
+      <td>${m.margin_ratio != null ? fmtNum(m.margin_ratio, 2) + "%" : "—"}</td>
+      <td class="lbl">近20日法人</td>
+      <td>外資 ${fmtNum(ins.foreign_net_lots)} / 投信 ${fmtNum(ins.trust_net_lots)} / 自營 ${fmtNum(ins.dealer_net_lots)} 張</td>
     </tr>
   </table>
 
-  <h2>一、結論及評價</h2>
+  <!-- 第二區塊：報告內容（Gemini 貼回的內容） -->
+  <h2>一、分析報告內容</h2>
   <div class="note-box">
-    <p style="margin:2pt 0;"><strong>評等與目標價：</strong>投資建議 <strong>${escHtml(ratingObj.label)}</strong>，目標價 <strong>${escHtml(targetPrice)}</strong> 元 ${escHtml(upsideHtml)}。</p>
-    <p style="margin:2pt 0;"><strong>關鍵財務指標：</strong>目前收盤價 ${closeStr} 元，參考本益比 (PE) ${fmtNum(m.pe, 2)} 倍、股價淨值比 (PB) ${fmtNum(m.pb, 2)} 倍、殖利率 ${m.dividend_yield != null ? fmtNum(m.dividend_yield, 2) + "%" : "—"}；最新季營益率 ${m.operating_margin != null ? fmtNum(m.operating_margin, 2) + "%" : "—"}、淨利率 ${m.net_margin != null ? fmtNum(m.net_margin, 2) + "%" : "—"}、存貨週轉天數 ${m.inventory_days != null ? fmtNum(m.inventory_days, 1) + " 天" : "—"}、最新月營收 YoY ${m.latest_rev_yoy != null ? fmtNum(m.latest_rev_yoy, 2) + "%" : "—"}。</p>
-    <p style="margin:2pt 0;"><strong>籌碼面概況：</strong>外資持股比率 ${m.foreign_pct != null ? fmtNum(m.foreign_pct, 2) + "%" : "—"}、融資使用率 ${m.margin_ratio != null ? fmtNum(m.margin_ratio, 2) + "%" : "—"}；近 20 日三大法人買賣超：外資 ${fmtNum(ins.foreign_net_lots)} 張、投信 ${fmtNum(ins.trust_net_lots)} 張、自營商 ${fmtNum(ins.dealer_net_lots)} 張。</p>
-    ${aiSec1Html}
+    ${geminiContentHtml}
   </div>
 
-  <h2>二、財務報告（自動帶入資料庫）</h2>
-  ${aiSec2Html}
-  ${buildWordMatrixTable("2-1 季度損益表（近 8 季）", fs.income_quarterly, 45)}
-  ${buildWordMatrixTable("2-2 年度損益表（近 4 年）", fs.income_annual, 45)}
-  ${buildWordMatrixTable("2-3 資產負債表（近 6 季）", fs.balance_sheet, 55)}
-  ${buildWordMatrixTable("2-4 現金流量表（近 6 季）", fs.cash_flow, 55)}
-
-  <h2>三、財務數字圖表（自動嵌入網頁圖表）</h2>
+  <!-- 第三區塊：總覽儀表板 1~4 圖表及近 12 個月營收與 YoY (%) -->
+  <h2>二、財務與股價關鍵圖表</h2>
   ${buildWordChartsSection()}
 
-  <h2>四、統整表 — 近期月營收</h2>
-  <table style="border-collapse:collapse;width:100%;font-size:9pt;margin-bottom:8pt;">
-    ${revTableRows}
-  </table>
-
-  <h2>五、營運展望與潛在風險（AI 彙整 &amp; 分析師備註）</h2>
-  <div class="note-box">
-    ${aiSec3Html}
-    ${rawNotesHtml}
+  <!-- 第四區塊：季度及年度損益表（仿上傳圖片格式） -->
+  <div style="page-break-before:auto;">
+    <h2>三、季度及年度損益表（單位：新台幣千元，每股盈餘為元）</h2>
+    ${buildStyledIncomeStatementTable(fs, m)}
   </div>
 
-  <p style="margin-top:14pt;font-size:8pt;color:#64748B;text-align:right;">
-    資料來源：FinMind / TWSE OpenAPI / 台股夢幻報表 Web GUI v13｜資料更新時間：${escHtml(currentReport.updated_at || "—")}
+  <p style="margin-top:10pt;font-size:8pt;color:#64748B;text-align:right;">
+    資料來源：FinMind / TWSE OpenAPI / 台股夢幻報表 Web GUI v14｜資料更新時間：${escHtml(currentReport.updated_at || "—")}
   </p>
-  <div class="ai-toast" id="aiToast"></div>
 </body>
 </html>`;
 
