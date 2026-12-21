@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-台股夢幻報表 — GitHub Actions 自動抓取腳本 (v7 股價量/獲利三率/ROE&ROA/存貨週轉 + 增量快取 + 防 403 熔斷版)
+台股夢幻報表 — GitHub Actions 自動抓取腳本 (v9 財報科目去重 + 股價量/獲利三率/ROE&ROA/存貨週轉 + 增量快取 + 防 403 熔斷版)
 
 相較於 v6 的新增重點：
 1. 新增日股價與成交量 (price_volume_history)：使用 FinMind TaiwanStockPrice，依 cache_meta.last_price_date 增量抓取，保留近 120 個交易日。
@@ -24,7 +24,7 @@ TWSE_BWIBBU_URL = "https://openapi.twse.com.tw/v1/exchangeReport/BWIBBU_ALL"
 DATA_DIR = Path("data")
 STOCKS_FILE = Path("stocks.txt")
 STOCK_INFO_CACHE = DATA_DIR / "stock_info_cache.json"
-DEFAULT_STOCKS = ["3017", "3324", "2383", "6274", "2368", "3037", "3715", "2059", "8210", "3533", "2308", "2301", "1519", "1503", "1513", "1514", "2357", "3008", "2327", "2492", "3026", "6173", "2478", "2472", "2375", "6449", "2634", "8033", "5222", "1301", "1303", "1326", "6505", "2002", "1101", "1216", "2912", "2207", "2603", "2609", "2618", "1476", "1477", "9921", "2049", "1590", "1536", "4576"]
+DEFAULT_STOCKS = ["3017", "3324", "2383", "6274", "2368", "3037", "3715", "2059", "8210", "3533", "2308", "2301", "1519", "1503", "1513", "1514", "2357", "3008", "2327", "2492", "3026", "6173", "2478", "2472", "2375", "6449", "2634", "8033", "5222", "1301", "1303", "1326", "6505", "2002", "1101", "1216", "2912", "2207", "2603", "2609", "2618", "1476", "1477", "9921", "2049", "1590", "1536", "4576", "6753"]
 
 FINMIND_TOKEN = os.environ.get("FINMIND_TOKEN", "").strip()
 DEFAULT_SLEEP = 1.2 if FINMIND_TOKEN else 1.5
@@ -255,23 +255,28 @@ def build_statement_matrix(rows, max_periods=6, divide_by_1000=True, skip_eps_di
         n = str(r.get("origin_name") or t).strip()
         if not t and not n:
             continue
-        key = t or n
+        # 略過 FinMind 的百分比欄位 (*_per)，避免資產負債表出現同中文科目的重複列
+        if divide_by_1000 and t.lower().endswith("_per"):
+            continue
+        # 以標準化中文名稱去重，避免不同英文 type 對應同一科目名稱而重複顯示
+        norm_name = "".join(n.split())
+        key = norm_name or t
         if key not in seen:
             seen.add(key)
-            item_order.append((key, n))
+            item_order.append((t or key, key, n))
         v = safe_float(r.get("value"), None)
         if v is not None and divide_by_1000:
-            if not (skip_eps_div and (key.upper() == "EPS" or "每股盈餘" in n)):
+            if not (skip_eps_div and (t.upper() == "EPS" or "每股盈餘" in n)):
                 v = round(v / 1000.0, 0)
             else:
                 v = round(v, 2)
         value_map.setdefault(key, {})[d] = v
 
     out_rows = []
-    for key, n in item_order:
+    for orig_type, key, n in item_order:
         vals = [value_map.get(key, {}).get(p) for p in periods]
         if any(x is not None for x in vals):
-            out_rows.append({"type": key, "name": n, "values": vals})
+            out_rows.append({"type": orig_type, "name": n, "values": vals})
     return {"periods": periods, "rows": out_rows}
 
 
@@ -704,7 +709,7 @@ def build_stock_report(stock_id, fm_info_map, twse_basic_map, twse_bwibbu_map):
     return {
         "stock_id": stock_id,
         "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "source_mode": "finmind_incremental_v7",
+        "source_mode": "finmind_incremental_v9",
         "cache_meta": {
             "last_price_date": last_price_date,
             "last_per_date": last_per_date,
@@ -761,7 +766,7 @@ def main():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     watchlist = load_watchlist()
     print(
-        f"本次 FinMind v7 增量更新清單：共 {len(watchlist)} 檔 | "
+        f"本次 FinMind v9 增量更新清單：共 {len(watchlist)} 檔 | "
         f"Token: {bool(FINMIND_TOKEN)} | 間隔: {FINMIND_SLEEP_SEC}s | SKIP_TODAY: {SKIP_TODAY}"
     )
 
@@ -813,7 +818,7 @@ def main():
 
     manifest = {
         "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "source_mode": "finmind_incremental_v7",
+        "source_mode": "finmind_incremental_v9",
         "last_run_updated_count": updated_count,
         "last_run_aborted_reason": aborted_reason,
         "stocks": ordered_stocks,
