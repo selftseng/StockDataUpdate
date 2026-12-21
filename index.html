@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台股夢幻報表自動更新工具 (Web 版 GUI v16)</title>
+  <title>台股夢幻報表自動更新工具 (Web 版 GUI v17)</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -313,7 +313,7 @@
 <body>
   <header>
     <div>
-      <h1>台股夢幻報表自動更新工具 (Web 版 GUI v16)</h1>
+      <h1>台股夢幻報表自動更新工具 (Web 版 GUI v17)</h1>
       <div class="subtitle">股價量 × 獲利三率 × ROE/ROA × 存貨週轉 × 完整財報表｜49 檔觀察清單</div>
     </div>
     <div class="toolbar">
@@ -1020,16 +1020,16 @@ ${notesRaw}
         return `<p style="font-size:9pt;color:#64748B;margin:4pt 0;">（尚無季度或年度損益表資料，請先執行 fetch_dream_report 更新 JSON）</p>`;
       }
 
-      // 左側：近 3 個年度（淺灰底 #D0D3D4），右側：近 4 季（白底），共 7 欄貼近精簡損益表格式
+      // 左側：過去 2 個年度（淺灰底 #CCCCCC），右側：過去 6 個季度（白底），共 8 欄
       const aPeriodsAll = aMat.periods || [];
-      const aStart = Math.max(0, aPeriodsAll.length - 3);
+      const aStart = Math.max(0, aPeriodsAll.length - 2);
       const aCols = [];
       for (let i = aStart; i < aPeriodsAll.length; i++) {
         aCols.push({ kind: "annual", label: String(aPeriodsAll[i]).replace("年", ""), mat: aMat, idx: i });
       }
 
       const qPeriodsAll = qMat.periods || [];
-      const maxQ = 4;
+      const maxQ = 6;
       const qStart = Math.max(0, qPeriodsAll.length - maxQ);
       const qCols = [];
       for (let i = qStart; i < qPeriodsAll.length; i++) {
@@ -1248,11 +1248,11 @@ ${notesRaw}
       // 暫時將 dashboard 移到畫面外展開，確保 5 張圖表 canvas 具備真實寬高並擷取 PNG
       const restoreDash = ensureDashboardChartsRendered();
       const chartSpecs = [
-        { key: "priceVol", id: "priceVolChart", cid: "chart_price_vol.png", title: "1. 股價走勢與交易量（收盤價 元 / 成交量 張）", width: 640 },
-        { key: "profitability", id: "profitabilityChart", cid: "chart_profitability.png", title: "2. 季度毛利率 / 營益率 / 淨利率 (%)", width: 315 },
-        { key: "roeRoa", id: "roeRoaChart", cid: "chart_roe_roa.png", title: "3. 季度 ROE 與 ROA 走勢 (單季 %)", width: 315 },
-        { key: "inventory", id: "inventoryChart", cid: "chart_inventory.png", title: "4. 存貨 (千元) 與存貨週轉天數 (天)", width: 315 },
-        { key: "revenue", id: "revenueChart", cid: "chart_revenue.png", title: "5. 近 12 個月營收 (千元) 與 YoY (%)", width: 315 },
+        { key: "priceVol", id: "priceVolChart", cid: "chart_price_vol.png", title: "1. 股價走勢與交易量（收盤價 元 / 成交量 張）", width: 690 },
+        { key: "profitability", id: "profitabilityChart", cid: "chart_profitability.png", title: "2. 季度毛利率 / 營益率 / 淨利率 (%)", width: 335 },
+        { key: "roeRoa", id: "roeRoaChart", cid: "chart_roe_roa.png", title: "3. 季度 ROE 與 ROA 走勢 (單季 %)", width: 335 },
+        { key: "inventory", id: "inventoryChart", cid: "chart_inventory.png", title: "4. 存貨 (千元) 與存貨週轉天數 (天)", width: 335 },
+        { key: "revenue", id: "revenueChart", cid: "chart_revenue.png", title: "5. 近 12 個月營收 (千元) 與 YoY (%)", width: 335 },
       ];
       const capturedParts = [];
       const chartHtmlMap = {};
@@ -1288,8 +1288,8 @@ ${notesRaw}
     table.info { width: 100%; border-collapse: collapse; margin-bottom: 6pt; font-size: 8.5pt; }
     table.info td { border: 0.75pt solid #94A3B8; padding: 3px 6px; vertical-align: middle; }
     table.info td.lbl { background: #EBF5FB; color: #1B365D; font-weight: bold; width: 12%; text-align: center; white-space: nowrap; }
-    table.charts { width: 100%; border-collapse: collapse; margin-bottom: 6pt; }
-    table.charts td { border: 0.75pt solid #CBD5E1; padding: 5px; vertical-align: top; text-align: center; background: #FFFFFF; }
+    table.charts { width: 100%; border-collapse: collapse; margin-bottom: 6pt; table-layout: fixed; }
+    table.charts td { border: 0.75pt solid #CBD5E1; padding: 4px 5px; vertical-align: top; text-align: center; background: #FFFFFF; box-sizing: border-box; }
     .chart-cap { font-size: 8.5pt; font-weight: bold; color: #1B365D; text-align: center; margin-bottom: 3pt; }
   </style>
 </head>
@@ -1298,20 +1298,16 @@ ${notesRaw}
   <p class="sub-meta">報告日期：${dateSlash}</p>
 
   <div class="sec-title">個股基本資料</div>
-  <table class="info">
+  <table class="info" style="table-layout:fixed;">
     <tr>
-      <td class="lbl">公司代號</td>
-      <td style="width:13%;">${escHtml(currentReport.stock_id)}</td>
-      <td class="lbl">公司名稱</td>
-      <td style="width:15%;">${escHtml(m.company_name || "—")}</td>
-      <td class="lbl">收盤價</td>
-      <td style="width:12%;">${closeStr} 元</td>
-      <td class="lbl">實收資本額</td>
-      <td style="width:12%;">${capitalYi} 億元</td>
-    </tr>
-    <tr>
-      <td class="lbl">主要業務</td>
-      <td colspan="7">${escHtml(m.business_desc || "—")}</td>
+      <td class="lbl" style="width:12%;">公司代號</td>
+      <td style="width:13%;text-align:right;">${escHtml(currentReport.stock_id)}</td>
+      <td class="lbl" style="width:12%;">公司名稱</td>
+      <td style="width:13%;">${escHtml(m.company_name || "—")}</td>
+      <td class="lbl" style="width:12%;">收盤價</td>
+      <td style="width:13%;">${closeStr} 元</td>
+      <td class="lbl" style="width:12%;">實收資本額</td>
+      <td style="width:13%;">${capitalYi} 億元</td>
     </tr>
     <tr>
       <td class="lbl">投資評等</td>
@@ -1319,30 +1315,32 @@ ${notesRaw}
       <td class="lbl">目標價</td>
       <td colspan="3"><strong>${escHtml(targetPrice)}</strong> 元${upsideStr !== "—" ? `（潛在空間：${upsideStr}）` : ""}</td>
       <td class="lbl">自動評分</td>
-      <td>${m.auto_score ?? "—"} / 10</td>
+      <td style="text-align:right;mso-number-format:'\@';">${m.auto_score != null ? `&#8203;${escHtml(m.auto_score)} / 10` : "—"}</td>
     </tr>
     <tr>
       <td class="lbl">PE / PB</td>
       <td>${fmtNum(m.pe, 1)}x / ${fmtNum(m.pb, 1)}x</td>
       <td class="lbl">現金殖利率</td>
-      <td>${m.dividend_yield != null ? fmtNum(m.dividend_yield, 1) + "%" : "—"}</td>
+      <td>${m.dividend_yield != null ? fmtNum(m.dividend_yield, 2) + "%" : "—"}</td>
       <td class="lbl">外資持股比</td>
-      <td>${m.foreign_pct != null ? fmtNum(m.foreign_pct, 1) + "%" : "—"}</td>
+      <td style="text-align:right;">${m.foreign_pct != null ? fmtNum(m.foreign_pct, 2) + "%" : "—"}</td>
       <td class="lbl">最新營收YoY</td>
-      <td>${m.latest_rev_yoy != null ? (Number(m.latest_rev_yoy) >= 0 ? "+" : "") + fmtNum(m.latest_rev_yoy, 1) + "%" : "—"}</td>
+      <td style="text-align:right;">${m.latest_rev_yoy != null ? (Number(m.latest_rev_yoy) >= 0 ? "+" : "") + fmtNum(m.latest_rev_yoy, 2) + "%" : "—"}</td>
     </tr>
     <tr>
       <td class="lbl">近20日法人</td>
-      <td colspan="7">外資 ${fmtNum(ins.foreign_net_lots)} 張 / 投信 ${fmtNum(ins.trust_net_lots)} 張 / 自營 ${fmtNum(ins.dealer_net_lots)} 張</td>
+      <td colspan="3">外資 ${fmtNum(ins.foreign_net_lots)} 張 / 投信 ${fmtNum(ins.trust_net_lots)} 張 / 自營 ${fmtNum(ins.dealer_net_lots)} 張</td>
+      <td class="lbl">主要業務</td>
+      <td colspan="3">${escHtml(m.business_desc || "—")}</td>
     </tr>
   </table>
 
-  <div class="sec-title">一、分析報告內容（Gemini 彙整報告）</div>
+  <div class="sec-title">一、分析報告內容</div>
   <div style="margin:2pt 0 6pt;">
     ${geminiContentHtml}
   </div>
 
-  <div class="sec-title">二、財務與股價關鍵圖表（總覽儀表板）</div>
+  <div class="sec-title">二、財務與股價關鍵圖表</div>
   <table class="charts">
     <tr>
       <td colspan="2">
@@ -1376,13 +1374,13 @@ ${notesRaw}
   ${buildStyledIncomeStatementTable(fs, m)}
 
   <p style="margin-top:8pt;font-size:7.5pt;color:#64748B;text-align:left;">
-    資料來源：FinMind / TWSE OpenAPI / ${escHtml(m.company_name || currentReport.stock_id)} 投資研究報告｜台股夢幻報表 Web GUI v16｜資料更新時間：${escHtml(currentReport.updated_at || "—")}
+    資料來源：FinMind / TWSE OpenAPI / ${escHtml(m.company_name || currentReport.stock_id)} 投資研究報告｜台股夢幻報表 Web GUI v17｜資料更新時間：${escHtml(currentReport.updated_at || "—")}
   </p>
 </body>
 </html>`;
 
       // 使用 MHTML (multipart/related) 格式封裝 Word 檔，確保 Microsoft Word 穩定內嵌顯示所有 PNG 圖表
-      const boundary = "----=_NextPart_DREAM_REPORT_V16";
+      const boundary = "----=_NextPart_DREAM_REPORT_V17";
       const wrapBase64 = (b64) => (b64.match(/.{1,76}/g) || []).join("\r\n");
       let mhtml =
         `MIME-Version: 1.0\r\n` +
