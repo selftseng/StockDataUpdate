@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台股夢幻報表自動更新工具 (Web 版 GUI v6)</title>
+  <title>台股夢幻報表自動更新工具 (Web 版 GUI v8)</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -226,13 +226,76 @@
       overflow-y: auto;
       white-space: pre-wrap;
     }
+
+    .rating-slider-wrap {
+      background: var(--manual-bg);
+      border: 1px solid #FACC15;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .rating-slider-wrap input[type="range"] {
+      width: 100%;
+      accent-color: var(--navy);
+      cursor: pointer;
+      margin: 4px 0 6px;
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+    .rating-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .rating-ticks span.active-tick {
+      color: var(--navy);
+      font-weight: 800;
+    }
+    .rating-badge {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: var(--navy);
+      color: #fff;
+    }
+    .rating-badge.buy { background: #B91C1C; }
+    .rating-badge.neutral { background: #D97706; }
+    .rating-badge.sell { background: #0F766E; }
+    .rating-badge.unrated { background: #64748B; }
+    .btn-export-word { background: #1D4ED8; color: #fff; }
+    .file-upload-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .btn-upload {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #E2E8F0;
+      color: #1E293B;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+    }
+    .btn-upload:hover { background: #CBD5E1; }
   </style>
 </head>
 <body>
   <header>
     <div>
-      <h1>台股夢幻報表自動更新工具 (Web 版 GUI v6)</h1>
-      <div class="subtitle">股價量 × 獲利三率 × ROE/ROA × 存貨週轉 × 完整財報表｜48 檔觀察清單</div>
+      <h1>台股夢幻報表自動更新工具 (Web 版 GUI v8)</h1>
+      <div class="subtitle">股價量 × 獲利三率 × ROE/ROA × 存貨週轉 × 完整財報表｜49 檔觀察清單</div>
     </div>
     <div class="toolbar">
       <select id="stockSelect" title="從觀察清單切換"></select>
@@ -395,21 +458,38 @@
         </h3>
         <div class="form-grid">
           <div class="field manual">
-            <label>主觀綜合評分覆寫 (0~10，留空採用 AUTO)</label>
-            <input type="number" step="0.1" min="0" max="10" id="ov_score" placeholder="留空使用 AUTO 評分" />
+            <label>手動投資評等 <span class="rating-badge unrated" id="ratingLabelBadge">未評等</span></label>
+            <div class="rating-slider-wrap">
+              <input type="range" id="ov_rating_slider" min="0" max="3" step="1" value="0" oninput="updateRatingSliderUI()" />
+              <div class="rating-ticks" id="ratingTicks">
+                <span data-idx="0" class="active-tick">未評等</span>
+                <span data-idx="1">賣出</span>
+                <span data-idx="2">中立</span>
+                <span data-idx="3">買進</span>
+              </div>
+            </div>
           </div>
           <div class="field manual">
-            <label>合理目標本益比 (PE)</label>
-            <input type="number" step="0.5" id="ov_target_pe" placeholder="例如 18" />
+            <label>手動輸入目標價 (元，預設為 -)</label>
+            <input type="text" id="ov_target_price" value="-" placeholder="-" />
           </div>
           <div class="field manual" style="grid-column: 1 / -1;">
-            <label>分析師備註 / 投資論點</label>
-            <textarea id="ov_notes" rows="3" placeholder="輸入法說會重點、產業催化劑或風險提醒..."></textarea>
+            <div class="file-upload-bar">
+              <label style="margin:0;">分析師備註 / 投資論點（可貼上法說會重點文字，匯出報告時會自動帶入財報）</label>
+              <label class="btn-upload" for="notesFileInput">
+                上傳文字檔 (.txt/.md)
+                <input type="file" id="notesFileInput" accept=".txt,.md,.csv" style="display:none;" onchange="loadNotesFromFile(event)" />
+              </label>
+            </div>
+            <textarea id="ov_notes" rows="6" placeholder="輸入或貼上法說會重點、短期/長期展望、評價論點、潛在風險等文字..."></textarea>
           </div>
         </div>
-        <div style="margin-top:10px; display:flex; gap:8px;">
-          <button class="btn btn-save" onclick="saveOverrides()">儲存主觀覆寫</button>
-          <button class="btn btn-secondary" onclick="clearOverrides()">清除此股覆寫</button>
+        <div style="margin-top:12px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button class="btn btn-save" onclick="saveOverrides()">儲存本次覆寫</button>
+            <button class="btn btn-secondary" onclick="clearOverrides()">清除覆寫記錄</button>
+          </div>
+          <button class="btn btn-export-word" onclick="exportInvestmentReportWord()">匯出投資報告</button>
         </div>
       </div>
     </div>
@@ -424,7 +504,7 @@
   </div>
 
   <script>
-    const DEFAULT_STOCKS = ["3017", "3324", "2383", "6274", "2368", "3037", "3715", "2059", "8210", "3533", "2308", "2301", "1519", "1503", "1513", "1514", "2357", "3008", "2327", "2492", "3026", "6173", "2478", "2472", "2375", "6449", "2634", "8033", "5222", "1301", "1303", "1326", "6505", "2002", "1101", "1216", "2912", "2207", "2603", "2609", "2618", "1476", "1477", "9921", "2049", "1590", "1536", "4576"];
+    const DEFAULT_STOCKS = ["3017", "3324", "2383", "6274", "2368", "3037", "3715", "2059", "8210", "3533", "2308", "2301", "1519", "1503", "1513", "1514", "2357", "3008", "2327", "2492", "3026", "6173", "2478", "2472", "2375", "6449", "2634", "8033", "5222", "1301", "1303", "1326", "6505", "2002", "1101", "1216", "2912", "2207", "2603", "2609", "2618", "1476", "1477", "9921", "2049", "1590", "1536", "4576", "6753"];
 
     const AUTO_FIELD_DEFS = [
       { key: "company_name", label: "公司名稱" },
@@ -445,7 +525,7 @@
 
     const EMPTY_REPORT = {
       stock_id: "3017",
-      updated_at: "尚未載入 JSON（請執行 fetch_dream_report-v7.py）",
+      updated_at: "尚未載入 JSON（請執行 fetch_dream_report-v8.py）",
       source_mode: "offline_sample",
       cache_meta: {},
       auto_metrics: { company_name: "等待數據" },
@@ -488,39 +568,237 @@
       sel.innerHTML = DEFAULT_STOCKS.map(id => `<option value="${id}">${id}</option>`).join("");
     }
 
+    const RATING_MAP = [
+      { idx: 0, label: "未評等", code: "", cls: "unrated" },
+      { idx: 1, label: "賣出", code: "2", cls: "sell" },
+      { idx: 2, label: "中立", code: "3", cls: "neutral" },
+      { idx: 3, label: "買進", code: "1", cls: "buy" },
+    ];
+
+    function getRatingObjByIdx(idx) {
+      const n = Number(idx);
+      return RATING_MAP.find(x => x.idx === n) || RATING_MAP[0];
+    }
+
+    function updateRatingSliderUI() {
+      const val = Number(document.getElementById("ov_rating_slider").value || 0);
+      const r = getRatingObjByIdx(val);
+      const badge = document.getElementById("ratingLabelBadge");
+      badge.textContent = r.label;
+      badge.className = "rating-badge " + r.cls;
+      document.querySelectorAll("#ratingTicks span").forEach(sp => {
+        sp.classList.toggle("active-tick", Number(sp.dataset.idx) === val);
+      });
+    }
+
+    function loadNotesFromFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const text = String(e.target.result || "");
+        const ta = document.getElementById("ov_notes");
+        ta.value = ta.value.trim() ? (ta.value.trim() + "\n\n" + text) : text;
+        logMsg(`已匯入法說會文字檔：${file.name}（${text.length} 字）`);
+      };
+      reader.readAsText(file, "utf-8");
+      event.target.value = "";
+    }
+
     function getOverrides(stockId) {
-      try { return JSON.parse(localStorage.getItem("dream_report_overrides_v5") || "{}")[stockId] || {}; }
+      try { return JSON.parse(localStorage.getItem("dream_report_overrides_v8") || "{}")[stockId] || {}; }
       catch { return {}; }
     }
 
     function saveOverrides() {
       const sid = currentReport.stock_id;
-      const all = JSON.parse(localStorage.getItem("dream_report_overrides_v5") || "{}");
+      const all = JSON.parse(localStorage.getItem("dream_report_overrides_v8") || "{}");
+      const sliderVal = Number(document.getElementById("ov_rating_slider").value || 0);
+      const targetVal = document.getElementById("ov_target_price").value.trim() || "-";
       all[sid] = {
-        score: document.getElementById("ov_score").value.trim(),
-        target_pe: document.getElementById("ov_target_pe").value.trim(),
+        rating_idx: sliderVal,
+        rating_label: getRatingObjByIdx(sliderVal).label,
+        target_price: targetVal,
         notes: document.getElementById("ov_notes").value.trim(),
       };
-      localStorage.setItem("dream_report_overrides_v5", JSON.stringify(all));
+      localStorage.setItem("dream_report_overrides_v8", JSON.stringify(all));
       renderAll();
-      logMsg(`已儲存 ${sid} 主觀覆寫至 localStorage。`);
+      logMsg(`已儲存 ${sid} 本次覆寫（評等：${all[sid].rating_label}，目標價：${targetVal}）。`);
     }
 
     function clearOverrides() {
       const sid = currentReport.stock_id;
-      const all = JSON.parse(localStorage.getItem("dream_report_overrides_v5") || "{}");
+      const all = JSON.parse(localStorage.getItem("dream_report_overrides_v8") || "{}");
       delete all[sid];
-      localStorage.setItem("dream_report_overrides_v5", JSON.stringify(all));
+      localStorage.setItem("dream_report_overrides_v8", JSON.stringify(all));
       loadOverridesToForm(sid);
       renderAll();
-      logMsg(`已清除 ${sid} 主觀覆寫。`);
+      logMsg(`已清除 ${sid} 覆寫記錄。`);
     }
 
     function loadOverridesToForm(sid) {
       const ov = getOverrides(sid);
-      document.getElementById("ov_score").value = ov.score || "";
-      document.getElementById("ov_target_pe").value = ov.target_pe || "";
+      document.getElementById("ov_rating_slider").value = ov.rating_idx !== undefined ? ov.rating_idx : 0;
+      document.getElementById("ov_target_price").value = (ov.target_price && ov.target_price !== "") ? ov.target_price : "-";
       document.getElementById("ov_notes").value = ov.notes || "";
+      updateRatingSliderUI();
+    }
+
+    function escHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function buildWordMatrixTable(title, matrix, maxRows = 60) {
+      if (!matrix || !matrix.periods || matrix.periods.length === 0 || !matrix.rows || matrix.rows.length === 0) {
+        return `<p style="font-size:10pt;color:#64748B;margin:4pt 0 10pt;">（尚無 ${escHtml(title)} 資料）</p>`;
+      }
+      const rows = matrix.rows.slice(0, maxRows);
+      const header = `<tr><th style="background:#1B365D;color:#FFFFFF;border:1px solid #94A3B8;padding:4px 6px;text-align:left;">科目名稱</th>${matrix.periods.map(p => `<th style="background:#1B365D;color:#FFFFFF;border:1px solid #94A3B8;padding:4px 6px;text-align:right;">${escHtml(p)}</th>`).join("")}</tr>`;
+      const body = rows.map((r, i) => {
+        const isEps = String(r.type || "").toUpperCase() === "EPS" || String(r.name || "").includes("每股盈餘");
+        const bg = i % 2 === 1 ? "#F1F5F9" : "#FFFFFF";
+        const tds = r.values.map(v => {
+          if (v === null || v === undefined || Number.isNaN(Number(v))) {
+            return `<td style="background:${bg};border:1px solid #CBD5E1;padding:3px 6px;text-align:right;">—</td>`;
+          }
+          const color = Number(v) < 0 ? "#B91C1C" : "#1E293B";
+          return `<td style="background:${bg};border:1px solid #CBD5E1;padding:3px 6px;text-align:right;color:${color};">${fmtNum(v, isEps ? 2 : 0)}</td>`;
+        }).join("");
+        return `<tr><td style="background:${bg};border:1px solid #CBD5E1;padding:3px 6px;text-align:left;font-weight:bold;">${escHtml(r.name)}</td>${tds}</tr>`;
+      }).join("");
+      return `<h3 style="font-size:11pt;color:#1B365D;margin:10pt 0 4pt;">${escHtml(title)}（單位：新台幣千元，EPS 為元）</h3>
+        <table style="border-collapse:collapse;width:100%;font-size:8.5pt;margin-bottom:8pt;"><thead>${header}</thead><tbody>${body}</tbody></table>`;
+    }
+
+    function exportInvestmentReportWord() {
+      const m = currentReport.auto_metrics || {};
+      const fs = currentReport.financial_statements || {};
+      const ins = currentReport.inst_summary_20d || { foreign_net_lots: 0, trust_net_lots: 0, dealer_net_lots: 0 };
+      const rv = currentReport.revenue_12m || [];
+
+      const sliderVal = Number(document.getElementById("ov_rating_slider").value || 0);
+      const ratingObj = getRatingObjByIdx(sliderVal);
+      const targetPrice = (document.getElementById("ov_target_price").value || "").trim() || "-";
+      const notesRaw = (document.getElementById("ov_notes").value || "").trim();
+      const notesHtml = notesRaw
+        ? notesRaw.split(/\n+/).map(line => `<p style="margin:3pt 0;font-size:10pt;line-height:1.5;">${escHtml(line)}</p>`).join("")
+        : `<p style="margin:3pt 0;font-size:10pt;color:#64748B;">（尚未輸入法說會重點或分析師備註）</p>`;
+
+      const now = new Date();
+      const yyyymmdd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
+      const capitalYi = m.paid_in_capital_m != null ? (Number(m.paid_in_capital_m) / 100.0).toFixed(2) : "—";
+      const closeStr = m.close_price != null ? fmtNum(m.close_price, 2) : "—";
+      const ratingCodeText = ratingObj.code ? `${ratingObj.code} (${ratingObj.label})` : "未評等";
+
+      let upsideHtml = "";
+      const tpNum = Number(String(targetPrice).replace(/,/g, ""));
+      if (targetPrice !== "-" && !Number.isNaN(tpNum) && m.close_price && Number(m.close_price) > 0) {
+        const upPct = ((tpNum - Number(m.close_price)) / Number(m.close_price)) * 100.0;
+        upsideHtml = `（潛在空間：${upPct >= 0 ? "+" : ""}${upPct.toFixed(1)}%）`;
+      }
+
+      const revSlice = rv.slice(-3);
+      const revTableRows = revSlice.length > 0
+        ? `<tr><th style="background:#1B365D;color:#FFFFFF;border:1px solid #94A3B8;padding:4px 6px;">期間</th>${revSlice.map(r => `<th style="background:#1B365D;color:#FFFFFF;border:1px solid #94A3B8;padding:4px 6px;text-align:right;">${escHtml(r.period)}</th>`).join("")}</tr>
+           <tr><td style="border:1px solid #CBD5E1;padding:3px 6px;font-weight:bold;">單月營收 (千元)</td>${revSlice.map(r => `<td style="border:1px solid #CBD5E1;padding:3px 6px;text-align:right;">${fmtNum(r.revenue_k)}</td>`).join("")}</tr>
+           <tr><td style="border:1px solid #CBD5E1;padding:3px 6px;font-weight:bold;">MoM (%)</td>${revSlice.map(r => `<td style="border:1px solid #CBD5E1;padding:3px 6px;text-align:right;">${r.mom_pct != null ? fmtNum(r.mom_pct, 2) + "%" : "—"}</td>`).join("")}</tr>
+           <tr><td style="border:1px solid #CBD5E1;padding:3px 6px;font-weight:bold;">YoY (%)</td>${revSlice.map(r => `<td style="border:1px solid #CBD5E1;padding:3px 6px;text-align:right;">${r.yoy_pct != null ? fmtNum(r.yoy_pct, 2) + "%" : "—"}</td>`).join("")}</tr>`
+        : `<tr><td style="border:1px solid #CBD5E1;padding:4px 6px;">尚無月營收資料</td></tr>`;
+
+      const docHtml = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+  <meta charset="utf-8" />
+  <title>${yyyymmdd}${escHtml(m.company_name || "")}${escHtml(currentReport.stock_id)}</title>
+  <style>
+    @page { size: A4; margin: 1.8cm 1.5cm; }
+    body { font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif; color: #1E293B; font-size: 10pt; }
+    h1 { font-size: 16pt; color: #1B365D; text-align: center; margin: 0 0 8pt; }
+    h2 { font-size: 12pt; color: #FFFFFF; background: #1B365D; padding: 4px 8px; margin: 12pt 0 6pt; }
+    table.meta { width: 100%; border-collapse: collapse; margin-bottom: 10pt; font-size: 9.5pt; }
+    table.meta td { border: 1px solid #64748B; padding: 4px 6px; vertical-align: middle; }
+    table.meta td.lbl { background: #EBF5FB; color: #1B365D; font-weight: bold; width: 13%; text-align: center; }
+    .note-box { border: 1px solid #CBD5E1; background: #F8FAFC; padding: 8px 10px; }
+  </style>
+</head>
+<body>
+  <h1>上市/櫃公司訪談報告</h1>
+  <table class="meta">
+    <tr>
+      <td class="lbl">訪談編號</td>
+      <td colspan="5">${yyyymmdd}-${escHtml(currentReport.stock_id)}</td>
+    </tr>
+    <tr>
+      <td class="lbl">公司代號</td>
+      <td>${escHtml(currentReport.stock_id)}</td>
+      <td class="lbl">公司名稱</td>
+      <td>${escHtml(m.company_name || "—")}</td>
+      <td class="lbl">行業別 / 業務</td>
+      <td>${escHtml((m.business_desc || "—").slice(0, 40))}</td>
+    </tr>
+    <tr>
+      <td class="lbl">訪談方式</td>
+      <td colspan="2">2</td>
+      <td colspan="3" style="font-size:8.5pt;color:#475569;">代號說明：1.個別訪談 2.法說會 3.電訪 4.財報更新 5.目標價更新</td>
+    </tr>
+    <tr>
+      <td class="lbl">股本(億)</td>
+      <td>${capitalYi}</td>
+      <td class="lbl">收盤價(元)</td>
+      <td>${closeStr}</td>
+      <td class="lbl">報告日期</td>
+      <td>${yyyymmdd}</td>
+    </tr>
+    <tr>
+      <td class="lbl">投資建議</td>
+      <td colspan="2"><strong>${escHtml(ratingCodeText)}</strong>（1.買進 2.賣出 3.中立）</td>
+      <td class="lbl">目標價位(元)</td>
+      <td colspan="2"><strong>${escHtml(targetPrice)}</strong> ${escHtml(upsideHtml)}</td>
+    </tr>
+  </table>
+
+  <h2>一、結論及評價</h2>
+  <div class="note-box">
+    <p style="margin:2pt 0;"><strong>評等與目標價：</strong>投資建議 <strong>${escHtml(ratingObj.label)}</strong>，目標價 <strong>${escHtml(targetPrice)}</strong> 元 ${escHtml(upsideHtml)}。</p>
+    <p style="margin:2pt 0;"><strong>關鍵財務指標：</strong>目前收盤價 ${closeStr} 元，參考本益比 (PE) ${fmtNum(m.pe, 2)} 倍、股價淨值比 (PB) ${fmtNum(m.pb, 2)} 倍、殖利率 ${m.dividend_yield != null ? fmtNum(m.dividend_yield, 2) + "%" : "—"}；最新季營益率 ${m.operating_margin != null ? fmtNum(m.operating_margin, 2) + "%" : "—"}、淨利率 ${m.net_margin != null ? fmtNum(m.net_margin, 2) + "%" : "—"}、存貨週轉天數 ${m.inventory_days != null ? fmtNum(m.inventory_days, 1) + " 天" : "—"}、最新月營收 YoY ${m.latest_rev_yoy != null ? fmtNum(m.latest_rev_yoy, 2) + "%" : "—"}。</p>
+    <p style="margin:2pt 0;"><strong>籌碼面概況：</strong>外資持股比率 ${m.foreign_pct != null ? fmtNum(m.foreign_pct, 2) + "%" : "—"}、融資使用率 ${m.margin_ratio != null ? fmtNum(m.margin_ratio, 2) + "%" : "—"}；近 20 日三大法人買賣超：外資 ${fmtNum(ins.foreign_net_lots)} 張、投信 ${fmtNum(ins.trust_net_lots)} 張、自營商 ${fmtNum(ins.dealer_net_lots)} 張。</p>
+  </div>
+
+  <h2>二、財務報告（自動帶入資料庫）</h2>
+  ${buildWordMatrixTable("2-1 季度損益表（近 8 季）", fs.income_quarterly, 45)}
+  ${buildWordMatrixTable("2-2 年度損益表（近 4 年）", fs.income_annual, 45)}
+  ${buildWordMatrixTable("2-3 資產負債表（近 6 季）", fs.balance_sheet, 55)}
+  ${buildWordMatrixTable("2-4 現金流量表（近 6 季）", fs.cash_flow, 55)}
+
+  <h2>三、統整表 — 近期月營收</h2>
+  <table style="border-collapse:collapse;width:100%;font-size:9pt;margin-bottom:8pt;">
+    ${revTableRows}
+  </table>
+
+  <h2>四、法說會重點與公司營運展望（分析師備註）</h2>
+  <div class="note-box">
+    ${notesHtml}
+  </div>
+
+  <p style="margin-top:14pt;font-size:8pt;color:#64748B;text-align:right;">
+    資料來源：FinMind / TWSE OpenAPI / 台股夢幻報表 Web GUI v8｜資料更新時間：${escHtml(currentReport.updated_at || "—")}
+  </p>
+</body>
+</html>`;
+
+      const blob = new Blob(["\uFEFF" + docHtml], { type: "application/msword;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      const safeName = String(m.company_name || currentReport.stock_id).replace(/[\\/:*?"<>|]/g, "");
+      a.download = `${yyyymmdd}${safeName}${currentReport.stock_id}_投資報告.doc`;
+      a.click();
+      logMsg(`已匯出投資報告 Word 檔：${a.download}`);
     }
 
     function switchISMode(mode) {
@@ -534,7 +812,7 @@
     function renderMatrixTable(containerId, matrix, searchText, fallbackHint) {
       const wrap = document.getElementById(containerId);
       if (!matrix || !matrix.periods || matrix.periods.length === 0 || !matrix.rows || matrix.rows.length === 0) {
-        wrap.innerHTML = `<div class="empty-hint">${fallbackHint || "尚無財報明細資料，請使用 fetch_dream_report-v7.py 更新 data/*.json。"}</div>`;
+        wrap.innerHTML = `<div class="empty-hint">${fallbackHint || "尚無財報明細資料，請使用 fetch_dream_report-v8.py 更新 data/*.json。"}</div>`;
         return;
       }
       const kw = (searchText || "").trim().toLowerCase();
@@ -559,20 +837,20 @@
     function renderIncomeTables() {
       const kw = document.getElementById("isSearch").value;
       const fs = currentReport.financial_statements || {};
-      renderMatrixTable("isQuarterlyWrap", fs.income_quarterly, kw, "尚無季度損益表資料，請以 fetch_dream_report-v7.py 重新抓取。");
-      renderMatrixTable("isAnnualWrap", fs.income_annual, kw, "尚無年度損益表資料，請以 fetch_dream_report-v7.py 重新抓取。");
+      renderMatrixTable("isQuarterlyWrap", fs.income_quarterly, kw, "尚無季度損益表資料，請以 fetch_dream_report-v8.py 重新抓取。");
+      renderMatrixTable("isAnnualWrap", fs.income_annual, kw, "尚無年度損益表資料，請以 fetch_dream_report-v8.py 重新抓取。");
     }
 
     function renderBSTable() {
       const kw = document.getElementById("bsSearch").value;
       const fs = currentReport.financial_statements || {};
-      renderMatrixTable("bsTableWrap", fs.balance_sheet, kw, "尚無資產負債表矩陣資料，請以 fetch_dream_report-v7.py 重新抓取。");
+      renderMatrixTable("bsTableWrap", fs.balance_sheet, kw, "尚無資產負債表矩陣資料，請以 fetch_dream_report-v8.py 重新抓取。");
     }
 
     function renderCFTable() {
       const kw = document.getElementById("cfSearch").value;
       const fs = currentReport.financial_statements || {};
-      renderMatrixTable("cfTableWrap", fs.cash_flow, kw, "尚無現金流量表矩陣資料，請以 fetch_dream_report-v7.py 重新抓取。");
+      renderMatrixTable("cfTableWrap", fs.cash_flow, kw, "尚無現金流量表矩陣資料，請以 fetch_dream_report-v8.py 重新抓取。");
     }
 
     async function loadManifest() {
@@ -589,7 +867,7 @@
         const firstReady = (manifest.stocks && manifest.stocks.length > 0) ? manifest.stocks[0].stock_id : DEFAULT_STOCKS[0];
         await loadStockData(firstReady);
       } catch (e) {
-        logMsg(`尚未讀取到 ./data/manifest.json (${e.message})。請於 GitHub Actions 執行 fetch_dream_report-v7.py。`);
+        logMsg(`尚未讀取到 ./data/manifest.json (${e.message})。請於 GitHub Actions 執行 fetch_dream_report-v8.py。`);
         document.getElementById("statusText").textContent = "尚未偵測到 data/manifest.json — 請先執行 GitHub Actions";
         renderAll();
       }
@@ -863,7 +1141,7 @@
       document.getElementById("infoCompany").textContent = `${currentReport.stock_id} ${m.company_name || ""}`;
       document.getElementById("infoCapital").textContent = fmtNum(m.paid_in_capital_m, 0);
       document.getElementById("infoBusiness").textContent = m.business_desc || "—";
-      document.getElementById("infoScore").textContent = ov.score ? `${ov.score} / 10 (手動)` : `${m.auto_score ?? "—"} / 10 (自動)`;
+      document.getElementById("infoScore").textContent = (ov.rating_label && ov.rating_label !== "未評等") ? `${ov.rating_label} (手動｜目標價 ${ov.target_price || "-"})` : `${m.auto_score ?? "—"} / 10 (自動)`;
 
       document.getElementById("kpiPE").textContent = fmtNum(m.pe, 2);
       document.getElementById("kpiPBSub").textContent = `PB: ${fmtNum(m.pb, 2)} | 殖利率: ${m.dividend_yield != null ? fmtNum(m.dividend_yield, 2) + "%" : "—"}`;
