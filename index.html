@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台股夢幻報表自動更新工具 (Web 版 GUI v10)</title>
+  <title>台股夢幻報表自動更新工具 (Web 版 GUI v12)</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -313,7 +313,7 @@
 <body>
   <header>
     <div>
-      <h1>台股夢幻報表自動更新工具 (Web 版 GUI v10)</h1>
+      <h1>台股夢幻報表自動更新工具 (Web 版 GUI v12)</h1>
       <div class="subtitle">股價量 × 獲利三率 × ROE/ROA × 存貨週轉 × 完整財報表｜49 檔觀察清單</div>
     </div>
     <div class="toolbar">
@@ -490,7 +490,8 @@
           </div>
           <div class="field manual">
             <label>手動輸入目標價 (元，預設為 -)</label>
-            <input type="text" id="ov_target_price" value="-" placeholder="-" />
+            <input type="text" id="ov_target_price" value="-" placeholder="-" oninput="updateRatingSliderUI()" />
+            <div id="stancePreviewText" style="margin-top:4px;font-size:0.76rem;color:#475569;font-weight:600;">提示詞立場：客觀中立描述（未評等）</div>
           </div>
           <div class="field manual" style="grid-column: 1 / -1;">
             <div class="file-upload-bar">
@@ -513,7 +514,7 @@
             <button class="btn btn-save" onclick="saveOverrides()">儲存本次覆寫</button>
             <button class="btn btn-secondary" onclick="clearOverrides()">清除覆寫記錄</button>
           </div>
-          <button class="btn btn-export-word" onclick="exportInvestmentReportWord()">匯出投資報告</button>
+          <button type="button" class="btn btn-copy-prompt" onclick="copyAIPrompt()">複製分析提示詞</button>
         </div>
       </div>
     </div>
@@ -613,6 +614,17 @@
       document.querySelectorAll("#ratingTicks span").forEach(sp => {
         sp.classList.toggle("active-tick", Number(sp.dataset.idx) === val);
       });
+      const previewEl = document.getElementById("stancePreviewText");
+      if (previewEl) {
+        const tpVal = (document.getElementById("ov_target_price")?.value || "").trim() || "-";
+        const closeVal = currentReport?.auto_metrics?.close_price;
+        const st = getStanceConfig(r.label, tpVal, closeVal);
+        let msg = `提示詞立場：${st.stanceName}`;
+        if (st.hasValidTP) msg += `｜潛在空間 ${st.upPct >= 0 ? "+" : ""}${st.upPct.toFixed(1)}%`;
+        if (st.consistencyNote) msg += " ⚠️ 目標價與評等方向不一致";
+        previewEl.textContent = msg;
+        previewEl.style.color = st.consistencyNote ? "#B91C1C" : "#475569";
+      }
     }
 
     function loadNotesFromFile(event) {
@@ -730,6 +742,48 @@
       return [header, ...lines].join("\n");
     }
 
+    function getStanceConfig(ratingLabel, targetPrice, closePrice) {
+      const tpNum = Number(String(targetPrice || "").replace(/,/g, ""));
+      const hasValidTP = targetPrice && targetPrice !== "-" && !Number.isNaN(tpNum) && closePrice && Number(closePrice) > 0;
+      const upPct = hasValidTP ? ((tpNum - Number(closePrice)) / Number(closePrice)) * 100.0 : null;
+      const upsideStr = hasValidTP
+        ? `（系統計算潛在空間：${upPct >= 0 ? "+" : ""}${upPct.toFixed(1)}%）`
+        : "（未設定有效目標價，僅客觀評論目前評價位階）";
+
+      let stanceName = "客觀中立描述（未評等）";
+      let toneGuide = "維持純客觀、無投資傾向的事實彙整與財務判讀，不主動給出買進或賣出建議，僅呈現多空正反訊號。";
+      let sec1Guide = "評價面：僅客觀描述目前 PE/PB 相對位階，明確標註「未評等，不提供目標價結論」。";
+      let consistencyNote = "";
+
+      if (ratingLabel === "買進") {
+        stanceName = "偏多建設性立場（買進）";
+        toneGuide = "採偏多且具建設性的買方論述立場：重點強化營收與三率改善、核心成長催化劑、法說會正面展望及評價具吸引力之論據；同時仍須誠實保留關鍵下檔風險，不可隱匿負面財務事實。";
+        sec1Guide = hasValidTP
+          ? `評價面：以支持「買進」立場說明目前 PE/PB 評價與目標價 ${targetPrice} 元 ${upsideStr} 的合理性，並簡述後續觀察催化劑。`
+          : "評價面：以支持「買進」立場評論目前 PE/PB 評價位階與成長溢價空間（未輸入目標價，勿自行編造目標價）。";
+        if (hasValidTP && upPct < 0) {
+          consistencyNote = `【一致性提醒】使用者設定評等為「買進」，但目標價 ${targetPrice} 元低於收盤價 ${fmtNum(closePrice, 2)} 元（${upPct.toFixed(1)}%），請在結論中客觀提醒「目標價與評等方向不一致，請覆核目標價或拉回買點假設」。`;
+        }
+      } else if (ratingLabel === "賣出") {
+        stanceName = "保守謹慎立場（賣出）";
+        toneGuide = "採保守且具風險意識的買方論述立場：重點凸顯營收動能趨緩、三率受壓、存貨上升、現金流轉弱、估值偏高或法說會保守訊號等下檔風險；對於正面因素僅客觀點到為止，不可淡化財務惡化或風險項目。";
+        sec1Guide = hasValidTP
+          ? `評價面：以支持「賣出」立場說明目前 PE/PB 評價偏高或基本面壓力，並對比目標價 ${targetPrice} 元 ${upsideStr} 的下檔風險。`
+          : "評價面：以支持「賣出」立場評論目前 PE/PB 評價壓力與下修風險（未輸入目標價，勿自行編造目標價）。";
+        if (hasValidTP && upPct > 0) {
+          consistencyNote = `【一致性提醒】使用者設定評等為「賣出」，但目標價 ${targetPrice} 元高於收盤價 ${fmtNum(closePrice, 2)} 元（+${upPct.toFixed(1)}%），請在結論中客觀提醒「目標價與評等方向不一致，請覆核目標價假設」。`;
+        }
+      } else if (ratingLabel === "中立") {
+        stanceName = "審慎平衡立場（中立）";
+        toneGuide = "採審慎平衡的買方論述立場：同時權衡正面成長動能與負面壓抑因子（如評價已反映、短期逆風、庫存/費用/稀釋風險），說明建議「觀望或區間操作」的理由。";
+        sec1Guide = hasValidTP
+          ? `評價面：以「中立」平衡角度對比目前 PE/PB 位階與目標價 ${targetPrice} 元 ${upsideStr}，說明為何風險報酬比尚未明顯偏多或偏空，以及觸發評等調整的條件。`
+          : "評價面：以「中立」平衡角度評論目前 PE/PB 位階，說明為何維持觀望及後續觀察重點（未輸入目標價，勿自行編造目標價）。";
+      }
+
+      return { stanceName, toneGuide, sec1Guide, upsideStr, consistencyNote, hasValidTP, upPct };
+    }
+
     async function copyAIPrompt() {
       const m = currentReport.auto_metrics || {};
       const fs = currentReport.financial_statements || {};
@@ -747,12 +801,8 @@
 
       const capitalYi = m.paid_in_capital_m != null ? (Number(m.paid_in_capital_m) / 100.0).toFixed(2) : "—";
       const closeStr = m.close_price != null ? fmtNum(m.close_price, 2) : "—";
-      let upsidePromptStr = "（未設定有效目標價，僅客觀評論目前評價位階）";
-      const tpPromptNum = Number(String(targetPrice).replace(/,/g, ""));
-      if (targetPrice !== "-" && !Number.isNaN(tpPromptNum) && m.close_price && Number(m.close_price) > 0) {
-        const upPct = ((tpPromptNum - Number(m.close_price)) / Number(m.close_price)) * 100.0;
-        upsidePromptStr = `（系統計算潛在空間：${upPct >= 0 ? "+" : ""}${upPct.toFixed(1)}%）`;
-      }
+      const stance = getStanceConfig(ratingObj.label, targetPrice, m.close_price);
+      const upsidePromptStr = stance.upsideStr;
 
       const revText = rv.slice(-6).map(r => `${r.period}: ${fmtNum(r.revenue_k)}千元 (MoM ${r.mom_pct ?? "—"}%, YoY ${r.yoy_pct ?? "—"}%)`).join("\n") || "（尚無資料）";
       const profText = prof.slice(-4).map(x => `${x.date}: 毛利率 ${x.gross_margin ?? "—"}% / 營益率 ${x.operating_margin ?? "—"}% / 淨利率 ${x.net_margin ?? "—"}%`).join("\n") || "（尚無資料）";
@@ -773,6 +823,10 @@
 - 評價指標：PE ${fmtNum(m.pe, 2)}x｜PB ${fmtNum(m.pb, 2)}x｜殖利率 ${m.dividend_yield ?? "—"}%
 - 籌碼指標：外資持股 ${m.foreign_pct ?? "—"}%｜融資使用率 ${m.margin_ratio ?? "—"}%｜近20日法人買賣超(張)：外資 ${fmtNum(ins.foreign_net_lots)} / 投信 ${fmtNum(ins.trust_net_lots)} / 自營 ${fmtNum(ins.dealer_net_lots)}
 
+【本次報告立場指令（請嚴格遵循）】
+- 指定立場：${stance.stanceName}
+- 論述方向：${stance.toneGuide}
+${stance.consistencyNote ? `- ${stance.consistencyNote}\n` : ""}
 【近期月營收（近 6 個月）】
 ${revText}
 
@@ -802,7 +856,7 @@ ${notesRaw}
 一、結論及評價
 - 短期：最新單月／單季營收動能與毛利率、營益率、淨利率變化重點。
 - 長期：結合法說會成長動能、新產品／新客戶／產能或併購進度。
-- 評價面：對比目前 PE/PB 位階與設定之目標價 ${targetPrice} 元 ${upsidePromptStr}。
+- ${stance.sec1Guide}
 
 二、財務體質點評
 - 以 3～5 句綜合判讀毛利率／營益率／淨利率趨勢、ROE／ROA 變化、存貨金額與週轉天數是否改善，以及營業現金流（OCF）與自由現金流（FCF）是否足以支應投資現金流（ICF）。
@@ -813,7 +867,7 @@ ${notesRaw}
 
       try {
         await navigator.clipboard.writeText(promptText);
-        showToast("已複製 AI 分析提示詞至剪貼簿！");
+        showToast(`已複製提示詞（${stance.stanceName}）！`);
         logMsg(`已複製 ${currentReport.stock_id} AI 分析提示詞（約 ${promptText.length} 字），請貼至 Gemini 網頁或 App。`);
       } catch (err) {
         const tmp = document.createElement("textarea");
@@ -822,7 +876,7 @@ ${notesRaw}
         tmp.select();
         document.execCommand("copy");
         document.body.removeChild(tmp);
-        showToast("已複製 AI 分析提示詞至剪貼簿！");
+        showToast(`已複製提示詞（${stance.stanceName}）！`);
         logMsg(`已透過備援模式複製 ${currentReport.stock_id} AI 分析提示詞（約 ${promptText.length} 字）。`);
       }
     }
@@ -1001,7 +1055,7 @@ ${notesRaw}
   </div>
 
   <p style="margin-top:14pt;font-size:8pt;color:#64748B;text-align:right;">
-    資料來源：FinMind / TWSE OpenAPI / 台股夢幻報表 Web GUI v10｜資料更新時間：${escHtml(currentReport.updated_at || "—")}
+    資料來源：FinMind / TWSE OpenAPI / 台股夢幻報表 Web GUI v12｜資料更新時間：${escHtml(currentReport.updated_at || "—")}
   </p>
   <div class="ai-toast" id="aiToast"></div>
 </body>
