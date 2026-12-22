@@ -1,13 +1,13 @@
 {
   "stock_id": "1476",
-  "updated_at": "2026-12-21 05:31:26",
-  "source_mode": "finmind_incremental_v7",
+  "updated_at": "2026-12-22 00:13:51",
+  "source_mode": "finmind_incremental_v9",
   "cache_meta": {
-    "last_price_date": "2026-12-18",
-    "last_per_date": "2026-12-18",
-    "last_sh_date": "2026-12-18",
-    "last_inst_date": "2026-12-18",
-    "last_margin_date": "2026-12-18",
+    "last_price_date": "2026-12-21",
+    "last_per_date": "2026-12-21",
+    "last_sh_date": "2026-12-21",
+    "last_inst_date": "2026-12-21",
+    "last_margin_date": "2026-12-21",
     "last_rev_period": "2026/11",
     "last_fs_quarter": "2026-09-30"
   },
@@ -20,20 +20,15 @@
     "pe": 15.96,
     "pb": 3.48,
     "dividend_yield": 3.84,
-    "foreign_pct": 30.42,
-    "margin_ratio": 0.8,
-    "margin_balance_lots": 547.0,
+    "foreign_pct": 30.44,
+    "margin_ratio": 0.81,
+    "margin_balance_lots": 559.0,
     "inventory_days": 80.1,
     "operating_margin": 20.69,
     "net_margin": 16.5,
     "latest_rev_yoy": 20.66
   },
   "price_volume_history": [
-    {
-      "date": "2026-06-26",
-      "close": 315.5,
-      "volume_lots": 1471.0
-    },
     {
       "date": "2026-06-29",
       "close": 325.5,
@@ -628,6 +623,11 @@
       "date": "2026-12-18",
       "close": 390.5,
       "volume_lots": 1092.0
+    },
+    {
+      "date": "2026-12-21",
+      "close": 390.5,
+      "volume_lots": 1132.0
     }
   ],
   "profitability_trend": [
@@ -765,17 +765,11 @@
     }
   ],
   "inst_summary_20d": {
-    "foreign_net_lots": 181.0,
-    "trust_net_lots": 2538.0,
-    "dealer_net_lots": 58.0
+    "foreign_net_lots": 886.0,
+    "trust_net_lots": 1679.0,
+    "dealer_net_lots": 69.0
   },
   "inst_daily_history": [
-    {
-      "date": "2026-11-23",
-      "foreign_net_lots": -666.0,
-      "trust_net_lots": 978.0,
-      "dealer_net_lots": 6.0
-    },
     {
       "date": "2026-11-24",
       "foreign_net_lots": -403.0,
@@ -889,6 +883,12 @@
       "foreign_net_lots": 22.0,
       "trust_net_lots": 122.0,
       "dealer_net_lots": 9.0
+    },
+    {
+      "date": "2026-12-21",
+      "foreign_net_lots": 39.0,
+      "trust_net_lots": 119.0,
+      "dealer_net_lots": 17.0
     }
   ],
   "revenue_12m": [
@@ -1212,12 +1212,6 @@
     }
   ],
   "pe_pb_band": [
-    {
-      "date": "2026-09-21",
-      "pe": 11.56,
-      "pb": 2.64,
-      "yield": 5.38
-    },
     {
       "date": "2026-09-22",
       "pe": 11.35,
@@ -1568,6 +1562,12 @@
     },
     {
       "date": "2026-12-18",
+      "pe": 15.96,
+      "pb": 3.48,
+      "yield": 3.84
+    },
+    {
+      "date": "2026-12-21",
       "pe": 15.96,
       "pb": 3.48,
       "yield": 3.84
