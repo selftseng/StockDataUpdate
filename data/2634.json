@@ -1,39 +1,34 @@
 {
   "stock_id": "2634",
-  "updated_at": "2026-12-22 10:43:57",
+  "updated_at": "2026-12-23 10:44:35",
   "source_mode": "finmind_incremental_v9",
   "cache_meta": {
-    "last_price_date": "2026-12-22",
-    "last_per_date": "2026-12-21",
-    "last_sh_date": "2026-12-21",
-    "last_inst_date": "2026-12-22",
-    "last_margin_date": "2026-12-21",
+    "last_price_date": "2026-12-23",
+    "last_per_date": "2026-12-22",
+    "last_sh_date": "2026-12-22",
+    "last_inst_date": "2026-12-23",
+    "last_margin_date": "2026-12-22",
     "last_rev_period": "2026/11",
     "last_fs_quarter": "2026-09-30"
   },
   "auto_metrics": {
     "company_name": "漢翔",
-    "close_price": 56.6,
+    "close_price": 56.9,
     "paid_in_capital_m": 9418.7,
     "business_desc": "航運業",
     "auto_score": 7.3,
-    "pe": 21.62,
-    "pb": 2.71,
-    "dividend_yield": 1.43,
-    "foreign_pct": 4.36,
-    "margin_ratio": 7.93,
-    "margin_balance_lots": 18682.0,
+    "pe": 22.37,
+    "pb": 2.81,
+    "dividend_yield": 1.38,
+    "foreign_pct": 4.48,
+    "margin_ratio": 8.09,
+    "margin_balance_lots": 19060.0,
     "inventory_days": 185.4,
     "operating_margin": 8.85,
     "net_margin": 6.63,
     "latest_rev_yoy": 35.16
   },
   "price_volume_history": [
-    {
-      "date": "2026-06-30",
-      "close": 56.6,
-      "volume_lots": 65341.0
-    },
     {
       "date": "2026-07-01",
       "close": 56.2,
@@ -628,6 +623,11 @@
       "date": "2026-12-22",
       "close": 56.6,
       "volume_lots": 16842.0
+    },
+    {
+      "date": "2026-12-23",
+      "close": 56.9,
+      "volume_lots": 25245.0
     }
   ],
   "profitability_trend": [
@@ -765,17 +765,11 @@
     }
   ],
   "inst_summary_20d": {
-    "foreign_net_lots": 6976.0,
-    "trust_net_lots": -1161.0,
-    "dealer_net_lots": 1064.0
+    "foreign_net_lots": 4938.0,
+    "trust_net_lots": -1137.0,
+    "dealer_net_lots": 686.0
   },
   "inst_daily_history": [
-    {
-      "date": "2026-11-25",
-      "foreign_net_lots": 1250.0,
-      "trust_net_lots": -24.0,
-      "dealer_net_lots": 81.0
-    },
     {
       "date": "2026-11-26",
       "foreign_net_lots": 347.0,
@@ -889,6 +883,12 @@
       "foreign_net_lots": 1151.0,
       "trust_net_lots": -3.0,
       "dealer_net_lots": 215.0
+    },
+    {
+      "date": "2026-12-23",
+      "foreign_net_lots": -788.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": -297.0
     }
   ],
   "revenue_12m": [
@@ -1212,12 +1212,6 @@
     }
   ],
   "pe_pb_band": [
-    {
-      "date": "2026-09-22",
-      "pe": 30.48,
-      "pb": 3.23,
-      "yield": 1.24
-    },
     {
       "date": "2026-09-23",
       "pe": 30.19,
@@ -1571,6 +1565,12 @@
       "pe": 21.62,
       "pb": 2.71,
       "yield": 1.43
+    },
+    {
+      "date": "2026-12-22",
+      "pe": 22.37,
+      "pb": 2.81,
+      "yield": 1.38
     }
   ],
   "cf_summary": [

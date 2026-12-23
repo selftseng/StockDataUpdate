@@ -1,39 +1,34 @@
 {
   "stock_id": "2308",
-  "updated_at": "2026-12-22 10:42:04",
+  "updated_at": "2026-12-23 10:42:41",
   "source_mode": "finmind_incremental_v9",
   "cache_meta": {
-    "last_price_date": "2026-12-22",
-    "last_per_date": "2026-12-21",
-    "last_sh_date": "2026-12-21",
-    "last_inst_date": "2026-12-22",
-    "last_margin_date": "2026-12-21",
+    "last_price_date": "2026-12-23",
+    "last_per_date": "2026-12-22",
+    "last_sh_date": "2026-12-22",
+    "last_inst_date": "2026-12-23",
+    "last_margin_date": "2026-12-22",
     "last_rev_period": "2026/11",
     "last_fs_quarter": "2026-09-30"
   },
   "auto_metrics": {
     "company_name": "台達電",
-    "close_price": 1060.0,
+    "close_price": 990.0,
     "paid_in_capital_m": 25975.4,
     "business_desc": "電子零組件業",
     "auto_score": 8.2,
-    "pe": 33.33,
-    "pb": 9.06,
-    "dividend_yield": 1.05,
-    "foreign_pct": 58.23,
-    "margin_ratio": 1.39,
-    "margin_balance_lots": 9019.0,
+    "pe": 31.83,
+    "pb": 8.65,
+    "dividend_yield": 1.09,
+    "foreign_pct": 58.21,
+    "margin_ratio": 1.4,
+    "margin_balance_lots": 9059.0,
     "inventory_days": 116.5,
     "operating_margin": 16.55,
     "net_margin": 11.92,
     "latest_rev_yoy": 42.37
   },
   "price_volume_history": [
-    {
-      "date": "2026-06-30",
-      "close": 1950.0,
-      "volume_lots": 14371.0
-    },
     {
       "date": "2026-07-01",
       "close": 1990.0,
@@ -628,6 +623,11 @@
       "date": "2026-12-22",
       "close": 1060.0,
       "volume_lots": 9403.0
+    },
+    {
+      "date": "2026-12-23",
+      "close": 990.0,
+      "volume_lots": 11588.0
     }
   ],
   "profitability_trend": [
@@ -765,17 +765,11 @@
     }
   ],
   "inst_summary_20d": {
-    "foreign_net_lots": -4259.0,
-    "trust_net_lots": -2905.0,
-    "dealer_net_lots": -1903.0
+    "foreign_net_lots": -3716.0,
+    "trust_net_lots": -4851.0,
+    "dealer_net_lots": -1764.0
   },
   "inst_daily_history": [
-    {
-      "date": "2026-11-25",
-      "foreign_net_lots": -1423.0,
-      "trust_net_lots": 1804.0,
-      "dealer_net_lots": -140.0
-    },
     {
       "date": "2026-11-26",
       "foreign_net_lots": -4413.0,
@@ -889,6 +883,12 @@
       "foreign_net_lots": -867.0,
       "trust_net_lots": 60.0,
       "dealer_net_lots": -20.0
+    },
+    {
+      "date": "2026-12-23",
+      "foreign_net_lots": -880.0,
+      "trust_net_lots": -142.0,
+      "dealer_net_lots": -1.0
     }
   ],
   "revenue_12m": [
@@ -1212,12 +1212,6 @@
     }
   ],
   "pe_pb_band": [
-    {
-      "date": "2026-09-22",
-      "pe": 60.47,
-      "pb": 16.8,
-      "yield": 0.61
-    },
     {
       "date": "2026-09-23",
       "pe": 60.47,
@@ -1571,6 +1565,12 @@
       "pe": 33.33,
       "pb": 9.06,
       "yield": 1.05
+    },
+    {
+      "date": "2026-12-22",
+      "pe": 31.83,
+      "pb": 8.65,
+      "yield": 1.09
     }
   ],
   "cf_summary": [
