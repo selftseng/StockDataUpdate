@@ -1,39 +1,34 @@
 {
   "stock_id": "1477",
-  "updated_at": "2026-12-23 10:46:29",
+  "updated_at": "2026-12-24 10:49:56",
   "source_mode": "finmind_incremental_v9",
   "cache_meta": {
-    "last_price_date": "2026-12-23",
-    "last_per_date": "2026-12-22",
-    "last_sh_date": "2026-12-22",
-    "last_inst_date": "2026-12-23",
-    "last_margin_date": "2026-12-22",
+    "last_price_date": "2026-12-24",
+    "last_per_date": "2026-12-23",
+    "last_sh_date": "2026-12-23",
+    "last_inst_date": "2026-12-24",
+    "last_margin_date": "2026-12-23",
     "last_rev_period": "2026/11",
     "last_fs_quarter": "2026-09-30"
   },
   "auto_metrics": {
     "company_name": "聚陽",
-    "close_price": 290.5,
+    "close_price": 292.0,
     "paid_in_capital_m": 2466.9,
     "business_desc": "紡織纖維",
     "auto_score": 7.2,
-    "pe": 19.67,
-    "pb": 5.53,
-    "dividend_yield": 5.03,
-    "foreign_pct": 23.1,
-    "margin_ratio": 0.84,
-    "margin_balance_lots": 521.0,
+    "pe": 19.17,
+    "pb": 5.39,
+    "dividend_yield": 5.16,
+    "foreign_pct": 23.04,
+    "margin_ratio": 0.89,
+    "margin_balance_lots": 549.0,
     "inventory_days": 61.9,
     "operating_margin": 13.57,
     "net_margin": 10.33,
     "latest_rev_yoy": 15.82
   },
   "price_volume_history": [
-    {
-      "date": "2026-07-01",
-      "close": 224.0,
-      "volume_lots": 3303.0
-    },
     {
       "date": "2026-07-02",
       "close": 222.0,
@@ -628,6 +623,11 @@
       "date": "2026-12-23",
       "close": 290.5,
       "volume_lots": 549.0
+    },
+    {
+      "date": "2026-12-24",
+      "close": 292.0,
+      "volume_lots": 544.0
     }
   ],
   "profitability_trend": [
@@ -765,17 +765,11 @@
     }
   ],
   "inst_summary_20d": {
-    "foreign_net_lots": 6216.0,
-    "trust_net_lots": 4212.0,
-    "dealer_net_lots": 617.0
+    "foreign_net_lots": 4594.0,
+    "trust_net_lots": 4382.0,
+    "dealer_net_lots": 587.0
   },
   "inst_daily_history": [
-    {
-      "date": "2026-11-26",
-      "foreign_net_lots": 1540.0,
-      "trust_net_lots": 5.0,
-      "dealer_net_lots": 34.0
-    },
     {
       "date": "2026-11-27",
       "foreign_net_lots": 1045.0,
@@ -889,6 +883,12 @@
       "foreign_net_lots": -150.0,
       "trust_net_lots": 147.0,
       "dealer_net_lots": 27.0
+    },
+    {
+      "date": "2026-12-24",
+      "foreign_net_lots": -82.0,
+      "trust_net_lots": 175.0,
+      "dealer_net_lots": 4.0
     }
   ],
   "revenue_12m": [
@@ -1212,12 +1212,6 @@
     }
   ],
   "pe_pb_band": [
-    {
-      "date": "2026-09-23",
-      "pe": 13.14,
-      "pb": 3.44,
-      "yield": 7.79
-    },
     {
       "date": "2026-09-24",
       "pe": 13.04,
@@ -1571,6 +1565,12 @@
       "pe": 19.67,
       "pb": 5.53,
       "yield": 5.03
+    },
+    {
+      "date": "2026-12-23",
+      "pe": 19.17,
+      "pb": 5.39,
+      "yield": 5.16
     }
   ],
   "cf_summary": [
