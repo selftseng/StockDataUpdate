@@ -88,20 +88,21 @@
       color: #1E293B;
     }
 
-    table.is-table thead th.col-label {
+    /* 科目（千元）表頭首欄：維持深藍主色，不受鎖定狀態影響 */
+    table.is-table thead th.col-label,
+    table.is-table thead th.th-item {
       z-index: 20;
-      background-color: var(--navy);
-      color: #FFFFFF;
+      background-color: #1B365D !important;
+      color: #FFFFFF !important;
       border-right: 1.5px solid #334155;
     }
 
-    /* 深藍 / 石板青表頭，12 個年度與季度欄位完全等寬 (各 7%) */
+    /* 12 個年度與季度欄位完全等寬 (各 7%)，並明確區隔年度與季度表頭色調 */
     table.is-table thead th {
       position: sticky;
       top: 0;
       z-index: 15;
-      background-color: var(--navy);
-      color: #FFFFFF;
+      color: #FFFFFF !important;
       font-weight: 700;
       text-align: right;
       padding: 6px 5px;
@@ -110,12 +111,20 @@
       width: 7%;
     }
 
-    table.is-table thead th.th-annual-est {
-      background-color: var(--slate);
+    /* 年度欄表頭（2024、2025、2026(F)、2027(F)）：深石板藍 */
+    table.is-table thead th.th-annual {
+      background-color: #24476E !important;
+      color: #FFFFFF !important;
     }
 
+    /* 季度欄表頭（26Q1～26Q3、26Q4(F)、27Q1(F)～27Q4(F)）：石板青 */
+    table.is-table thead th.th-quarter {
+      background-color: #335C67 !important;
+      color: #FFFFFF !important;
+    }
+
+    /* 預估期間拉 Bar 選中的季度欄：以底部亮黃色細線標示，不改變原本的年度/季度底色 */
     table.is-table thead th.th-active {
-      background-color: #2563EB;
       box-shadow: inset 0 -3px 0 #FACC15;
     }
 
@@ -136,14 +145,6 @@
     .cell-yellow {
       background-color: var(--accent-yellow) !important;
       border: 1.5px solid var(--accent-yellow-border) !important;
-      padding: 1px 2px !important;
-    }
-
-    /* 鎖定唯讀預估格（不顯示鎖圖示，僅呈灰底唯讀） */
-    .cell-locked {
-      background-color: #F1F5F9 !important;
-      color: #64748B !important;
-      border: 1px solid #CBD5E1 !important;
       padding: 1px 2px !important;
     }
 
@@ -419,7 +420,6 @@
           <span class="inline-flex items-center gap-1"><span class="w-3 h-3 bg-[#E2E8F0] border border-slate-300 inline-block"></span>歷史年度</span>
           <span class="inline-flex items-center gap-1"><span class="w-3 h-3 bg-[#EBF5FB] border border-slate-300 inline-block"></span>預估年度</span>
           <span class="inline-flex items-center gap-1"><span class="w-3 h-3 bg-[#FFF9DB] border border-[#EAB308] inline-block"></span>可編輯預估格</span>
-          <span class="inline-flex items-center gap-1"><span class="w-3 h-3 bg-[#F1F5F9] border border-slate-300 inline-block"></span>已鎖定唯讀</span>
         </div>
       </div>
 
@@ -936,11 +936,13 @@
       ];
 
       const thead = `<thead><tr>
-        <th class="col-label">科目（千元）</th>
+        <th class="col-label th-item">科目（千元）</th>
         ${cols.map(c => {
-          const isEstAnnual = c.kind === "annual-est";
-          const isActive = activeSet.has(c.key);
-          return `<th class="${isEstAnnual ? 'th-annual-est' : ''} ${isActive ? 'th-active' : ''}">${c.label}</th>`;
+          const isAnnual = c.kind === "annual-hist" || c.kind === "annual-est";
+          const periodCls = isAnnual ? "th-annual" : "th-quarter";
+          const isLocked = c.kind === "q-est" && st.quarters[c.key] && st.quarters[c.key].locked;
+          const isActive = activeSet.has(c.key) && !isLocked;
+          return `<th class="${periodCls} ${isActive ? 'th-active' : ''}">${c.label}</th>`;
         }).join("")}
       </tr></thead>`;
 
@@ -958,13 +960,13 @@
           const baseColCls = c.kind === "annual-hist" ? "col-annual-hist" : (c.kind === "annual-est" ? "col-annual-est" : "");
 
           // 拉 Bar 選中的預估季且屬於 5 個可直接 KEY 的關鍵欄位（不顯示鎖圖示）
-          if (c.kind === "q-est" && r.editField && activeSet.has(c.key)) {
-            const locked = st.quarters[c.key].locked;
+          // 僅在「未鎖定」且「拉 Bar 選中的預估季」才輸出淡黃色可編輯輸入框；
+          // 鎖定後直接輸出與其他歷史／試算欄位完全一致的純文字數字格式
+          if (c.kind === "q-est" && r.editField && activeSet.has(c.key) && !st.quarters[c.key].locked) {
             const inputVal = r.mode === "pct" ? Number(rawVal || 0).toFixed(1) : Math.round(rawVal || 0);
             const step = r.mode === "pct" ? "0.1" : "1000";
-            const tdCls = locked ? "cell-locked" : "cell-yellow";
-            return `<td class="${tdCls}">
-              <input type="number" step="${step}" value="${inputVal}" ${locked ? "disabled readonly" : ""}
+            return `<td class="cell-yellow">
+              <input type="number" step="${step}" value="${inputVal}"
                 class="cell-input ${isNeg ? 'num-neg' : ''}"
                 onchange="onInlineTableEdit('${c.key}', '${r.editField}', this.value, ${c.baseRev || 0})" />
             </td>`;
@@ -1011,7 +1013,13 @@
         cell.style.border = "0.5pt solid #CBD5E1";
         cell.style.padding = "2px 4px";
         if (cell.tagName === "TH") {
-          cell.style.background = cell.classList.contains("th-annual-est") ? "#335C67" : "#1B365D";
+          if (cell.classList.contains("th-item")) {
+            cell.style.background = "#1B365D";
+          } else if (cell.classList.contains("th-annual")) {
+            cell.style.background = "#24476E";
+          } else {
+            cell.style.background = "#335C67";
+          }
           cell.style.color = "#FFFFFF";
         } else if (cell.classList.contains("col-annual-hist")) {
           cell.style.background = "#E2E8F0";
@@ -1019,8 +1027,6 @@
           cell.style.background = "#EBF5FB";
         } else if (cell.classList.contains("cell-yellow")) {
           cell.style.background = "#FFF9DB";
-        } else if (cell.classList.contains("cell-locked")) {
-          cell.style.background = "#F1F5F9";
         } else {
           cell.style.background = "#FFFFFF";
         }
