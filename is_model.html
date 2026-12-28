@@ -677,52 +677,95 @@
 
     function parseRepoFinancials(json) {
       const fs = json.financial_statements || {};
-      const ann = Array.isArray(fs.income_annual) ? fs.income_annual : [];
-      const qtr = Array.isArray(fs.income_quarterly) ? fs.income_quarterly : [];
-      if (!ann.length && !qtr.length) return false;
+      const aMat = fs.income_annual || { periods: [], rows: [] };
+      const qMat = fs.income_quarterly || { periods: [], rows: [] };
+      if ((!aMat.periods || !aMat.periods.length) && (!qMat.periods || !qMat.periods.length)) {
+        return false;
+      }
 
-      const pick = (obj, keys, def = 0) => {
-        for (const k of keys) {
-          if (obj && obj[k] !== undefined && obj[k] !== null && obj[k] !== '') {
-            const n = Number(obj[k]);
-            if (!Number.isNaN(n)) return n;
+      const lookup = (mat, pIdx, kws) => {
+        if (!mat || !Array.isArray(mat.rows) || pIdx < 0 || pIdx >= (mat.periods || []).length) return null;
+        for (const kw of kws) {
+          const hit = mat.rows.find(r =>
+            String(r.type || '').toLowerCase() === kw.toLowerCase() ||
+            String(r.name || '') === kw
+          );
+          if (hit && hit.values && hit.values[pIdx] !== null && hit.values[pIdx] !== undefined) {
+            return Number(hit.values[pIdx]);
           }
         }
-        return def;
+        for (const kw of kws) {
+          const hit = mat.rows.find(r =>
+            String(r.name || '').includes(kw) ||
+            String(r.type || '').toLowerCase().includes(kw.toLowerCase())
+          );
+          if (hit && hit.values && hit.values[pIdx] !== null && hit.values[pIdx] !== undefined) {
+            return Number(hit.values[pIdx]);
+          }
+        }
+        return null;
       };
-      const convertRow = (row) => {
-        const rev = pick(row, ['revenue', '營業收入', '營業收入淨額']);
-        const gp = pick(row, ['gross_profit', '營業毛利', '營業毛利（毛損）'], rev * 0.35);
-        const opInc = pick(row, ['operating_income', '營業利益', '營業利益（損失）'], rev * 0.2);
-        const nonOp = pick(row, ['non_operating_income', '營業外收入及支出', '營業外收支淨額'], 0);
-        const ebt = pick(row, ['pre_tax_income', '稅前淨利', '繼續營業單位稅前淨利（淨損）'], opInc + nonOp);
-        const tax = pick(row, ['income_tax', '所得稅費用', '所得稅費用（利益）'], ebt > 0 ? ebt * 0.2 : 0);
-        const net = pick(row, ['net_income', '本期淨利', '歸屬母公司業主淨利'], ebt - tax);
-        const eps = pick(row, ['eps', '基本每股盈餘'], 0);
-        const gmPct = rev > 0 ? (gp / rev) * 100 : 0;
-        const omPct = rev > 0 ? (opInc / rev) * 100 : 0;
-        const taxPct = ebt > 0 ? (tax / ebt) * 100 : 20;
+
+      const convertCol = (mat, pIdx) => {
+        const rev = lookup(mat, pIdx, ['Revenue', '營業收入合計', '營業收入淨額', '營業收入']) || 0;
+        const cogs = lookup(mat, pIdx, ['CostOfGoodsSold', '營業成本合計', '營業成本']);
+        let gp = lookup(mat, pIdx, ['GrossProfit', '營業毛利（毛損）淨額', '營業毛利淨額', '營業毛利']);
+        if (gp === null && cogs !== null) gp = rev - cogs;
+        if (gp === null) gp = rev * 0.35;
+
+        const opInc = lookup(mat, pIdx, ['OperatingIncome', '營業利益（損失）', '營業利益', '營業淨利']) ?? (rev * 0.2);
+        const nonOp = lookup(mat, pIdx, ['TotalNonoperatingIncomeAndExpenses', '營業外收入及支出合計', '營業外收支淨額合計', '營業外收支淨額']) ?? 0;
+        const ebt = lookup(mat, pIdx, ['PreTaxIncome', '稅前淨利（淨損）', '稅前淨利']) ?? (opInc + nonOp);
+        const tax = lookup(mat, pIdx, ['IncomeTaxExpense', '所得稅費用（利益）', '所得稅費用']) ?? (ebt > 0 ? ebt * 0.2 : 0);
+        const net = lookup(mat, pIdx, ['EquityAttributableToOwnersOfParent', '歸屬於母公司業主', 'IncomeAfterTaxes', '本期淨利（淨損）', '本期淨利']) ?? (ebt - tax);
+        const eps = lookup(mat, pIdx, ['EPS', '基本每股盈餘', '每股盈餘']) ?? 0;
+
         return {
           rev, cogs: rev - gp, gp, opex: gp - opInc, opInc, nonOp, ebt, tax, net,
-          gmPct, omPct, taxPct, eps
+          gmPct: rev > 0 ? (gp / rev) * 100 : 0,
+          omPct: rev > 0 ? (opInc / rev) * 100 : 0,
+          taxPct: ebt > 0 ? (tax / ebt) * 100 : 20,
+          eps
         };
       };
 
-      const findPeriod = (arr, target) => arr.find(r => String(r.period || r.year || r.date || '').includes(target));
-      const r24 = findPeriod(ann, '2024') || ann[ann.length - 2];
-      const r25 = findPeriod(ann, '2025') || ann[ann.length - 1];
-      const baseQ = qtr.length ? convertRow(qtr[qtr.length - 1]) : convertRow(r25 || {});
-      histData = {
-        '2024': r24 ? convertRow(r24) : baseQ,
-        '2025': r25 ? convertRow(r25) : baseQ,
-        '26Q1': findPeriod(qtr, '2026Q1') ? convertRow(findPeriod(qtr, '2026Q1')) : baseQ,
-        '26Q2': findPeriod(qtr, '2026Q2') ? convertRow(findPeriod(qtr, '2026Q2')) : baseQ,
-        '26Q3': findPeriod(qtr, '2026Q3') ? convertRow(findPeriod(qtr, '2026Q3')) : baseQ
+      const findAnnualIdx = (yr) => (aMat.periods || []).findIndex(p => String(p).includes(yr));
+      const findQuarterIdx = (yr, q) => {
+        const endMm = { '1': '03', '2': '06', '3': '09', '4': '12' }[q];
+        return (qMat.periods || []).findIndex(p => {
+          const s = String(p);
+          return s.includes(`${yr}Q${q}`) || s.startsWith(`${yr}-${endMm}`);
+        });
       };
+
+      const aLen = (aMat.periods || []).length;
+      const qLen = (qMat.periods || []).length;
+      const baseQ = qLen > 0 ? convertCol(qMat, qLen - 1) : convertCol(aMat, aLen - 1);
+
+      const i24 = findAnnualIdx('2024') >= 0 ? findAnnualIdx('2024') : Math.max(0, aLen - 2);
+      const i25 = findAnnualIdx('2025') >= 0 ? findAnnualIdx('2025') : Math.max(0, aLen - 1);
+      const i26q1 = findQuarterIdx('2026', '1');
+      const i26q2 = findQuarterIdx('2026', '2');
+      const i26q3 = findQuarterIdx('2026', '3');
+
+      histData = {
+        '2024': aLen > 0 ? convertCol(aMat, i24) : baseQ,
+        '2025': aLen > 0 ? convertCol(aMat, i25) : baseQ,
+        '26Q1': i26q1 >= 0 ? convertCol(qMat, i26q1) : baseQ,
+        '26Q2': i26q2 >= 0 ? convertCol(qMat, i26q2) : baseQ,
+        '26Q3': i26q3 >= 0 ? convertCol(qMat, i26q3) : baseQ
+      };
+
       if (baseQ.eps > 0 && baseQ.net > 0) {
         sharesK = Math.round((baseQ.net / baseQ.eps) * 10);
       }
-      initDefaultForecasts(baseQ.gmPct || 35, baseQ.omPct || 20, baseQ.nonOp || 0, Math.min(Math.max(baseQ.taxPct || 20, 0), 45), 12);
+      initDefaultForecasts(
+        baseQ.gmPct || 35,
+        baseQ.omPct || 20,
+        baseQ.nonOp || 0,
+        Math.min(Math.max(baseQ.taxPct || 20, 0), 45),
+        12
+      );
       return true;
     }
 
