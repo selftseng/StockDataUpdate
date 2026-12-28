@@ -714,10 +714,24 @@
         if (gp === null) gp = rev * 0.35;
 
         const opInc = lookup(mat, pIdx, ['OperatingIncome', '營業利益（損失）', '營業利益', '營業淨利']) ?? (rev * 0.2);
-        const nonOp = lookup(mat, pIdx, ['TotalNonoperatingIncomeAndExpenses', '營業外收入及支出合計', '營業外收支淨額合計', '營業外收支淨額']) ?? 0;
+        const nonOp = lookup(mat, pIdx, [
+          'TotalNonoperatingIncomeAndExpense',
+          'TotalNonoperatingIncomeAndExpenses',
+          'NonoperatingIncomeAndExpenses',
+          '營業外收入及支出',
+          '營業外收入及支出合計',
+          '營業外收支淨額合計',
+          '營業外收支淨額'
+        ]) ?? 0;
         const ebt = lookup(mat, pIdx, ['PreTaxIncome', '稅前淨利（淨損）', '稅前淨利']) ?? (opInc + nonOp);
         const tax = lookup(mat, pIdx, ['IncomeTaxExpense', '所得稅費用（利益）', '所得稅費用']) ?? (ebt > 0 ? ebt * 0.2 : 0);
-        const net = lookup(mat, pIdx, ['EquityAttributableToOwnersOfParent', '歸屬於母公司業主', 'IncomeAfterTaxes', '本期淨利（淨損）', '本期淨利']) ?? (ebt - tax);
+        const net = lookup(mat, pIdx, [
+          'IncomeAfterTaxes',
+          'EquityAttributableToOwnersOfParent',
+          '歸屬於母公司業主',
+          '本期淨利（淨損）',
+          '本期淨利'
+        ]) ?? (ebt - tax);
         const eps = lookup(mat, pIdx, ['EPS', '基本每股盈餘', '每股盈餘']) ?? 0;
 
         return {
@@ -744,13 +758,37 @@
 
       const i24 = findAnnualIdx('2024') >= 0 ? findAnnualIdx('2024') : Math.max(0, aLen - 2);
       const i25 = findAnnualIdx('2025') >= 0 ? findAnnualIdx('2025') : Math.max(0, aLen - 1);
+      const ann25 = aLen > 0 ? convertCol(aMat, i25) : baseQ;
+      const fallbackQ25 = {
+        ...ann25,
+        rev: ann25.rev / 4,
+        cogs: ann25.cogs / 4,
+        gp: ann25.gp / 4,
+        opex: ann25.opex / 4,
+        opInc: ann25.opInc / 4,
+        nonOp: ann25.nonOp / 4,
+        ebt: ann25.ebt / 4,
+        tax: ann25.tax / 4,
+        net: ann25.net / 4,
+        eps: ann25.eps / 4
+      };
+
+      const i25q1 = findQuarterIdx('2025', '1');
+      const i25q2 = findQuarterIdx('2025', '2');
+      const i25q3 = findQuarterIdx('2025', '3');
+      const i25q4 = findQuarterIdx('2025', '4');
+
       const i26q1 = findQuarterIdx('2026', '1');
       const i26q2 = findQuarterIdx('2026', '2');
       const i26q3 = findQuarterIdx('2026', '3');
 
       histData = {
         '2024': aLen > 0 ? convertCol(aMat, i24) : baseQ,
-        '2025': aLen > 0 ? convertCol(aMat, i25) : baseQ,
+        '2025': ann25,
+        '25Q1': i25q1 >= 0 ? convertCol(qMat, i25q1) : fallbackQ25,
+        '25Q2': i25q2 >= 0 ? convertCol(qMat, i25q2) : fallbackQ25,
+        '25Q3': i25q3 >= 0 ? convertCol(qMat, i25q3) : fallbackQ25,
+        '25Q4': i25q4 >= 0 ? convertCol(qMat, i25q4) : fallbackQ25,
         '26Q1': i26q1 >= 0 ? convertCol(qMat, i26q1) : baseQ,
         '26Q2': i26q2 >= 0 ? convertCol(qMat, i26q2) : baseQ,
         '26Q3': i26q3 >= 0 ? convertCol(qMat, i26q3) : baseQ
@@ -809,11 +847,13 @@
         return ((cur - prev) / Math.abs(prev)) * 100;
       };
       const prevQMap = {
-        '26Q2': '26Q1', '26Q3': '26Q2', '26Q4': '26Q3',
+        '25Q2': '25Q1', '25Q3': '25Q2', '25Q4': '25Q3',
+        '26Q1': '25Q4', '26Q2': '26Q1', '26Q3': '26Q2', '26Q4': '26Q3',
         '27Q1': '26Q4', '27Q2': '27Q1', '27Q3': '27Q2', '27Q4': '27Q3'
       };
       const prevYMap = {
         '2025': '2024', '2026': '2025', '2027': '2026',
+        '26Q1': '25Q1', '26Q2': '25Q2', '26Q3': '25Q3', '26Q4': '25Q4',
         '27Q1': '26Q1', '27Q2': '26Q2', '27Q3': '26Q3', '27Q4': '26Q4'
       };
 
