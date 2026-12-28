@@ -3,239 +3,383 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台股損益表預估模型</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>台股個股損益表預估模型</title>
   <style>
     :root {
       --navy: #1B365D;
-      --slate: #335C67;
-      --bg: #F4F7FA;
+      --slate-blue: #24476E;
+      --teal: #335C67;
+      --bg: #F8FAFC;
       --card: #FFFFFF;
-      --border: #D6DFE8;
-      --accent-yellow: #FFF9DB;
-    /* 嚴格 2 列 × 3 欄 Grid（全寬配適畫面寬度，且六個方塊列高完全一致） */
+      --border: #CBD5E1;
+      --border-light: #E2E8F0;
+      --hist-bg: #E2E8F0;
+      --fcst-bg: #EBF5FB;
+      --edit-bg: #FEF9C3;
+      --edit-border: #EAB308;
+      --text: #0F172A;
+      --muted: #475569;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px 16px 28px;
+      font-family: "Microsoft JhengHei", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    /* 頂部工具列 */
+    .header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+    .header-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .header-left h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .stock-picker {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .stock-picker select {
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      min-width: 170px;
+    }
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #E2E8F0;
+      color: var(--navy);
+    }
+    .badge.live { background: #DCFCE7; color: #166534; }
+    .badge.demo { background: #FEF3C7; color: #92400E; }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--navy);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: #F1F5F9; }
+    .btn-primary {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #FFFFFF;
+    }
+    .btn-primary:hover { background: var(--slate-blue); }
+
+    /* 2x3 滿版等高預估假設調整面板 */
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .panel-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .scenario-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
     .assumption-grid-2x3 {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       grid-auto-rows: 1fr;
       align-items: stretch;
-      gap: 12px;
-      max-width: none;
+      gap: 10px;
       width: 100%;
+      max-width: none;
     }
-
-    .assumption-grid-2x3 > div {
+    @media (max-width: 900px) {
+      .assumption-grid-2x3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 600px) {
+      .assumption-grid-2x3 {
+        grid-template-columns: 1fr;
+      }
+    }
+    .assumption-card {
+      background: #F8FAFC;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 10px 12px;
       height: 100%;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      gap: 8px;
     }
-
-    @media (max-width: 900px) {
-      .assumption-grid-2x3 {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        max-width: none;
-      }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
-
-    @media (max-width: 640px) {
-      .assumption-grid-2x3 {
-        grid-template-columns: 1fr;
-        max-width: none;
-      }
-    }
-
-    /* 緊湊專業法人研究報告損益表樣式 */
-    .table-container {
-      overflow-x: auto;
-      border: 1.5px solid var(--navy);
-      border-radius: 8px;
-      background: #FFFFFF;
-      box-shadow: 0 2px 10px rgba(27, 54, 93, 0.06);
-    }
-
-    table.is-table {
-      width: 100%;
-      table-layout: fixed;
-      border-collapse: collapse;
-      font-size: 11.5px;
-      line-height: 1.3;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-      min-width: 960px;
-    }
-
-    table.is-table th,
-    table.is-table td {
-      padding: 3.5px 5px;
-      border-right: 1px solid #E2E8F0;
-      border-bottom: 1px solid #E2E8F0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* 固定第一欄科目名稱 (16%) */
-    table.is-table th.col-label,
-    table.is-table td.col-label {
-      position: sticky;
-      left: 0;
-      z-index: 10;
-      background-color: #FFFFFF;
-      border-right: 1.5px solid #94A3B8;
-      text-align: left;
-      width: 16%;
-      color: #1E293B;
-    }
-
-    /* 科目（千元）表頭首欄：維持深藍主色，不受鎖定狀態影響 */
-    table.is-table thead th.col-label,
-    table.is-table thead th.th-item {
-      z-index: 20;
-      background-color: #1B365D !important;
-      color: #FFFFFF !important;
-      border-right: 1.5px solid #334155;
-    }
-
-    /* 12 個年度與季度欄位完全等寬 (各 7%)，並明確區隔年度與季度表頭色調 */
-    table.is-table thead th {
-      position: sticky;
-      top: 0;
-      z-index: 15;
-      color: #FFFFFF !important;
-      font-weight: 700;
-      text-align: right;
-      padding: 6px 5px;
-      border-bottom: 2px solid #0F172A;
-      border-right: 1px solid rgba(255, 255, 255, 0.16);
-      width: 7%;
-    }
-
-    /* 年度欄表頭（2024、2025、2026(F)、2027(F)）：深石板藍 */
-    table.is-table thead th.th-annual {
-      background-color: #24476E !important;
-      color: #FFFFFF !important;
-    }
-
-    /* 季度欄表頭（26Q1～26Q3、26Q4(F)、27Q1(F)～27Q4(F)）：石板青 */
-    table.is-table thead th.th-quarter {
-      background-color: #335C67 !important;
-      color: #FFFFFF !important;
-    }
-
-    /* 預估期間拉 Bar 選中的季度欄：以底部亮黃色細線標示，不改變原本的年度/季度底色 */
-    table.is-table thead th.th-active {
-      box-shadow: inset 0 -3px 0 #FACC15;
-    }
-
-    /* 年度欄位底色：歷史年度灰底 #E2E8F0、預估年度灰藍底 #EBF5FB */
-    .col-annual-hist {
-      background-color: var(--annual-hist-bg) !important;
-    }
-    .col-annual-est {
-      background-color: var(--annual-est-bg) !important;
-    }
-
-    /* 空白/無資料儲存格（如年度欄 QoQ%）維持純白 */
-    .cell-blank {
-      background-color: #FFFFFF !important;
-    }
-
-    /* 淡黃色可編輯預估格 */
-    .cell-yellow {
-      background-color: var(--accent-yellow) !important;
-      border: 1.5px solid var(--accent-yellow-border) !important;
-      padding: 1px 2px !important;
-    }
-
-    /* 行內直接輸入框 */
-    .cell-input {
-      width: 100%;
-      text-align: right;
-      background: transparent;
-      border: none;
-      outline: none;
-      font-size: 11px;
-      font-weight: 700;
-      color: #1E293B;
-      padding: 2px 3px;
-      font-variant-numeric: tabular-nums;
-    }
-    .cell-input:focus {
-      background: #FFFFFF;
-      border-radius: 3px;
-      box-shadow: 0 0 0 1.5px #2563EB;
-    }
-    .cell-input:disabled {
-      color: #64748B;
-      cursor: not-allowed;
-    }
-
-    /* 縮排與會計框線 */
-    .row-indent td.col-label {
-      padding-left: 18px;
-      color: #334155;
-    }
-    .row-bold td {
-      font-weight: 700;
-      color: #0F172A;
-    }
-    .row-border-top td {
-      border-top: 1px solid #64748B !important;
-    }
-    .row-border-navy td {
-      border-bottom: 1.5px solid var(--navy) !important;
-    }
-    .row-border-double td {
-      border-bottom: 3px double var(--navy) !important;
-    }
-    .row-section td {
+    .card-label {
+      font-size: 12px;
       font-weight: 700;
       color: var(--navy);
-      background-color: #F8FAFC !important;
-      border-top: 1.5px solid var(--navy) !important;
-      border-bottom: 1px solid #94A3B8 !important;
-      padding-top: 4px;
-      padding-bottom: 3px;
     }
-    .row-section td.cell-blank {
-      background-color: #FFFFFF !important;
+    .card-value {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--teal);
+      font-variant-numeric: tabular-nums;
     }
-
-    .num-right {
-      text-align: right;
+    .card-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
-    .num-neg {
-      color: #B91C1C !important;
-    }
-
-    /* 滑桿樣式 */
-    input[type="range"].navy-slider {
+    .card-control input[type="range"] {
+      flex: 1;
       accent-color: var(--navy);
       cursor: pointer;
     }
-    input[type="range"].navy-slider:disabled {
-      opacity: 0.45;
+    .card-control input[type="number"] {
+      width: 78px;
+      padding: 4px 6px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      text-align: right;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      background: #FFFFFF;
+    }
+    .card-control input[type="number"]:disabled,
+    .card-control input[type="range"]:disabled {
+      opacity: 0.55;
       cursor: not-allowed;
     }
+    .lock-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .lock-toggle input {
+      accent-color: var(--navy);
+      cursor: pointer;
+    }
 
-    /* 提示 Toast */
+    /* 損益表圖例 */
+    .table-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      border: 1px solid #94A3B8;
+      display: inline-block;
+    }
+
+    /* 12欄等寬損益表 */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+    table.is-table {
+      width: 100%;
+      min-width: 980px;
+      table-layout: fixed;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    table.is-table thead th.th-item {
+      width: 16%;
+      background: var(--navy) !important;
+      color: #FFFFFF !important;
+      text-align: left;
+      padding: 8px 10px;
+      font-weight: 700;
+      border-right: 1px solid rgba(255, 255, 255, 0.18);
+      border-bottom: 3px solid var(--navy);
+    }
+    table.is-table thead th.th-annual {
+      width: 7%;
+      background: var(--slate-blue) !important;
+      color: #FFFFFF !important;
+      text-align: right;
+      padding: 8px 6px;
+      font-weight: 700;
+      border-right: 1px solid rgba(255, 255, 255, 0.15);
+      border-bottom: 3px solid var(--slate-blue);
+    }
+    table.is-table thead th.th-quarter {
+      width: 7%;
+      background: var(--teal) !important;
+      color: #FFFFFF !important;
+      text-align: right;
+      padding: 8px 6px;
+      font-weight: 700;
+      border-right: 1px solid rgba(255, 255, 255, 0.15);
+      border-bottom: 3px solid var(--teal);
+    }
+    table.is-table thead th.th-active {
+      border-bottom: 3px solid #FACC15 !important;
+    }
+
+    table.is-table tbody td {
+      padding: 5px 6px;
+      border-bottom: 1px solid var(--border-light);
+      border-right: 1px solid #F1F5F9;
+      color: var(--text);
+      vertical-align: middle;
+    }
+    table.is-table tbody td.item-name {
+      padding: 5px 10px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    table.is-table tbody td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    table.is-table tbody tr.row-section td {
+      background: #F1F5F9;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    table.is-table tbody tr.row-total td {
+      font-weight: 700;
+      background-color: #F8FAFC;
+      border-top: 1px solid #CBD5E1;
+      border-bottom: 1px solid #94A3B8;
+    }
+    table.is-table tbody td.col-hist-annual {
+      background-color: var(--hist-bg);
+    }
+    table.is-table tbody td.col-fcst {
+      background-color: var(--fcst-bg);
+    }
+    table.is-table tbody td.cell-editable {
+      background-color: var(--edit-bg) !important;
+      padding: 2px 3px;
+    }
+    table.is-table tbody td.cell-editable input {
+      width: 100%;
+      border: 1px solid var(--edit-border);
+      border-radius: 3px;
+      background: #FEFCE8;
+      color: #0F172A;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 4px;
+      outline: none;
+    }
+    table.is-table tbody td.cell-editable input:focus {
+      border-color: var(--navy);
+      background: #FFFFFF;
+    }
+    table.is-table tbody td.neg {
+      color: #B91C1C;
+    }
     #toast {
       position: fixed;
-      bottom: 20px;
-      right: 20px;
+      right: 18px;
+      bottom: 18px;
       background: var(--navy);
       color: #FFFFFF;
-      padding: 9px 16px;
-      border-radius: 8px;
-      font-size: 12.5px;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 12px;
       font-weight: 600;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
-      z-index: 50;
       opacity: 0;
-      transform: translateY(8px);
       pointer-events: none;
+      transform: translateY(8px);
       transition: all 0.2s ease;
+      z-index: 999;
     }
     #toast.show {
       opacity: 1;
@@ -243,826 +387,761 @@
     }
   </style>
 </head>
-<body class="min-h-screen pb-8">
-
-  <!-- 頂部工具列 -->
-  <header class="bg-[#1B365D] text-white shadow-md">
-    <div class="max-w-[1460px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <div class="flex items-center gap-2">
-          <h1 class="text-lg sm:text-xl font-bold tracking-wide">台股損益表財務模型與預估系統</h1>
-          <span class="text-[11px] font-semibold bg-[#335C67] text-sky-100 border border-sky-200/30 px-2 py-0.5 rounded-full">
-            法人研究試算表版型
-          </span>
-        </div>
-        <p class="text-xs text-slate-300 mt-0.5">
-          2024–2025 歷史年度｜26Q1–26Q3 歷史季度｜26Q4(F)–27Q4(F) 逐季預估與自動加總
-        </p>
+<body>
+  <div class="header-bar">
+    <div class="header-left">
+      <h1 id="modelTitle">台股損益表預估模型</h1>
+      <div class="stock-picker">
+        <label for="stockSelect">個股：</label>
+        <select id="stockSelect" aria-label="個股選擇"></select>
       </div>
+      <span id="dataBadge" class="badge demo">載入中…</span>
+    </div>
+    <div class="header-actions">
+      <a id="btnBackToMain" href="./index.html" class="btn" style="text-decoration:none;display:none;align-items:center;gap:4px;">← 返回總覽儀表板</a>
+      <span id="deadlineBadge" class="badge">法定期限倒數計算中</span>
+      <button type="button" class="btn" id="btnReset">重設當前預估</button>
+      <button type="button" class="btn" id="btnExportCsv">匯出 CSV</button>
+      <button type="button" class="btn btn-primary" id="btnExportDoc">匯出 Word (.doc)</button>
+    </div>
+  </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <!-- 個股切換 -->
-        <select id="stockSelect" class="bg-white text-slate-900 text-xs sm:text-sm font-semibold rounded-md px-3 py-1.5 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-400">
-          <option value="3017">3017 奇鋐</option>
-          <option value="2308">2308 台達電</option>
-          <option value="2383">2383 台光電</option>
-          <option value="6753">6753 龍德造船</option>
-          <option value="8033">8033 雷虎</option>
-        </select>
-
-        <!-- 匯出按鈕 -->
-        <button onclick="exportCSV()" class="bg-[#335C67] hover:bg-[#284a54] text-white text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-md border border-slate-400/30 transition">
-          匯出 CSV
-        </button>
-        <button onclick="exportWord()" class="bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs sm:text-sm font-bold px-3 py-1.5 rounded-md transition">
-          匯出 Word (.doc)
-        </button>
+  <section class="panel">
+    <div class="panel-header">
+      <div class="panel-title">預估假設調整面板（2×3）</div>
+      <div class="scenario-bar">
+        <button type="button" class="btn" data-scenario="conservative">保守情境</button>
+        <button type="button" class="btn" data-scenario="base">基準情境</button>
+        <button type="button" class="btn" data-scenario="bull">樂觀情境</button>
       </div>
     </div>
-  </header>
 
-  <main class="max-w-[1460px] mx-auto px-3 sm:px-4 mt-3 space-y-3">
-
-    <!-- 法定財報公佈自動更新排程倒數列 -->
-    <section class="bg-white border border-[#D6DFE8] rounded-lg px-4 py-2 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs">
-      <div class="flex flex-wrap items-center gap-2.5">
-        <span class="inline-flex items-center gap-1.5 font-bold text-[#1B365D]">
-          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          台股財報法定公佈自動更新排程：
-        </span>
-        <span id="deadlineCountdown" class="text-slate-700 font-semibold">計算中...</span>
-        <button onclick="checkEarningsUpdate()" class="bg-slate-100 hover:bg-slate-200 text-[#1B365D] border border-[#D6DFE8] font-semibold px-2.5 py-0.5 rounded transition">
-          檢查更新
-        </button>
-      </div>
-      <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
-        <span>Q1：<strong>5/15</strong></span>
-        <span>Q2：<strong>8/14</strong></span>
-        <span>Q3：<strong>11/14</strong></span>
-        <span>年報 / Q4：<strong>次年 3/31</strong></span>
-      </div>
-    </section>
-
-    <!-- 預估假設調整面板（嚴格固定 2 列 × 3 欄 Grid） -->
-    <section class="bg-white border border-[#D6DFE8] rounded-lg p-3 sm:p-4 shadow-sm">
-      <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-[#D6DFE8]">
-        <div>
-          <h2 class="text-sm sm:text-base font-bold text-[#1B365D]">
-            預估假設調整面板（套用至 26Q4(F) 及 27Q1(F)～27Q4(F)）
-          </h2>
+    <!-- 嚴格 2列 × 3欄：上排(預估期間、毛利率、營業利益率)，下排(營收成長、業外數字、實質稅率) -->
+    <div class="assumption-grid-2x3">
+      <!-- 1. 預估期間 -->
+      <div class="assumption-card">
+        <div class="card-top">
+          <span class="card-label">預估期間</span>
+          <span class="card-value" id="lblActivePeriod">26Q4(F)</span>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button onclick="applyScenario('consensus')" class="text-xs font-semibold px-2.5 py-1 rounded-md bg-[#1B365D] text-white hover:opacity-90 transition">市場預估</button>
-          <button onclick="applyScenario('bull')" class="text-xs font-semibold px-2.5 py-1 rounded-md bg-rose-700 text-white hover:bg-rose-600 transition">樂觀</button>
-          <button onclick="applyScenario('bear')" class="text-xs font-semibold px-2.5 py-1 rounded-md bg-[#335C67] text-white hover:bg-opacity-90 transition">保守</button>
-          <button onclick="resetCurrentStock()" class="text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-200 text-slate-800 hover:bg-slate-300 transition">重設</button>
+        <div class="card-control">
+          <input type="range" id="periodSlider" min="0" max="4" step="1" value="0" />
+          <label class="lock-toggle" for="lockCheckbox">
+            <input type="checkbox" id="lockCheckbox" />
+            <span>鎖定本季</span>
+          </label>
         </div>
       </div>
 
-      <div class="assumption-grid-2x3">
-        <!-- 第 1 列 1：預估期間（拉 Bar＋鎖定不能修改勾選方格） -->
-        <div class="bg-[#F8FAFC] border border-[#D6DFE8] rounded-lg p-2.5 flex flex-col justify-between">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
-            <div class="flex items-center gap-1.5">
-              <span class="text-xs font-bold text-[#1B365D]">預估期間</span>
-              <span id="selectedPeriodBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#FFF9DB] text-[#854D0E] border border-[#EAB308]">
-                26Q4(F)
-              </span>
-            </div>
-            <label class="inline-flex items-center gap-1 cursor-pointer text-[11px] font-bold text-slate-700">
-              <input id="lockCheckbox" type="checkbox" class="w-3.5 h-3.5 accent-[#1B365D] rounded" onchange="onLockToggle(this.checked)" />
-              <span id="lockLabel">固定不能修改（鎖定）</span>
-            </label>
-          </div>
-          <div>
-            <input id="periodSlider" type="range" min="0" max="5" step="1" value="0" class="w-full navy-slider" oninput="onPeriodSliderChange(this.value)" />
-            <div class="flex justify-between text-[10px] font-semibold text-slate-500 mt-0.5 px-0.5" id="periodTicks">
-              <span data-idx="0">26Q4(F)</span>
-              <span data-idx="1">27Q1(F)</span>
-              <span data-idx="2">27Q2(F)</span>
-              <span data-idx="3">27Q3(F)</span>
-              <span data-idx="4">27Q4(F)</span>
-              <span data-idx="5">全部預估季</span>
-            </div>
-          </div>
+      <!-- 2. 毛利率 (%) -->
+      <div class="assumption-card">
+        <div class="card-top">
+          <span class="card-label">毛利率 (%)</span>
+          <span class="card-value" id="lblGm">0.0%</span>
         </div>
-
-        <!-- 第 1 列 2：毛利率 (%) -->
-        <div class="bg-[#FFF9DB]/50 border border-[#EAB308]/60 rounded-lg p-2.5 flex flex-col justify-between" id="box_grossMargin">
-          <div class="flex items-center justify-between text-xs font-bold text-[#1B365D] mb-1.5">
-            <span>毛利率 (%)</span>
-            <span id="val_grossMargin" class="text-blue-700 font-extrabold">0.0%</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <input id="rng_grossMargin" type="range" min="5" max="85" step="0.1" class="flex-1 navy-slider" oninput="onAssumptionChange('grossMargin', this.value)" />
-            <input id="num_grossMargin" type="number" step="0.1" class="w-16 text-right text-xs font-bold bg-white border border-[#D6DFE8] rounded px-1.5 py-1 focus:outline-none focus:ring-1 focus:ring-[#1B365D]" oninput="onAssumptionChange('grossMargin', this.value)" />
-          </div>
-        </div>
-
-        <!-- 第 1 列 3：營業利益率 (%) -->
-        <div class="bg-[#FFF9DB]/50 border border-[#EAB308]/60 rounded-lg p-2.5 flex flex-col justify-between" id="box_opMargin">
-          <div class="flex items-center justify-between text-xs font-bold text-[#1B365D] mb-1.5">
-            <span>營業利益率 (%)</span>
-            <span id="val_opMargin" class="text-blue-700 font-extrabold">0.0%</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <input id="rng_opMargin" type="range" min="-10" max="60" step="0.1" class="flex-1 navy-slider" oninput="onAssumptionChange('opMargin', this.value)" />
-            <input id="num_opMargin" type="number" step="0.1" class="w-16 text-right text-xs font-bold bg-white border border-[#D6DFE8] rounded px-1.5 py-1 focus:outline-none focus:ring-1 focus:ring-[#1B365D]" oninput="onAssumptionChange('opMargin', this.value)" />
-          </div>
-        </div>
-
-        <!-- 第 2 列 1：營收成長 (YoY %) -->
-        <div class="bg-[#FFF9DB]/50 border border-[#EAB308]/60 rounded-lg p-2.5 flex flex-col justify-between" id="box_revYoy">
-          <div class="flex items-center justify-between text-xs font-bold text-[#1B365D] mb-1.5">
-            <span>營收成長 (YoY %)</span>
-            <span id="val_revYoy" class="text-blue-700 font-extrabold">+0.0%</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <input id="rng_revYoy" type="range" min="-30" max="60" step="0.5" class="flex-1 navy-slider" oninput="onAssumptionChange('revYoy', this.value)" />
-            <input id="num_revYoy" type="number" step="0.5" class="w-16 text-right text-xs font-bold bg-white border border-[#D6DFE8] rounded px-1.5 py-1 focus:outline-none focus:ring-1 focus:ring-[#1B365D]" oninput="onAssumptionChange('revYoy', this.value)" />
-          </div>
-        </div>
-
-        <!-- 第 2 列 2：業外數字 (千元) -->
-        <div class="bg-[#FFF9DB]/50 border border-[#EAB308]/60 rounded-lg p-2.5 flex flex-col justify-between" id="box_nonOp">
-          <div class="flex items-center justify-between text-xs font-bold text-[#1B365D] mb-1.5">
-            <span>業外數字 (千元)</span>
-            <span id="val_nonOp" class="text-blue-700 font-extrabold">0</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <input id="rng_nonOp" type="range" min="-500000" max="2000000" step="5000" class="flex-1 navy-slider" oninput="onAssumptionChange('nonOp', this.value)" />
-            <input id="num_nonOp" type="number" step="1000" class="w-20 text-right text-xs font-bold bg-white border border-[#D6DFE8] rounded px-1.5 py-1 focus:outline-none focus:ring-1 focus:ring-[#1B365D]" oninput="onAssumptionChange('nonOp', this.value)" />
-          </div>
-        </div>
-
-        <!-- 第 2 列 3：實質稅率 (%) -->
-        <div class="bg-[#FFF9DB]/50 border border-[#EAB308]/60 rounded-lg p-2.5 flex flex-col justify-between" id="box_taxRate">
-          <div class="flex items-center justify-between text-xs font-bold text-[#1B365D] mb-1.5">
-            <span>實質稅率 (%)</span>
-            <span id="val_taxRate" class="text-blue-700 font-extrabold">20.0%</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <input id="rng_taxRate" type="range" min="0" max="40" step="0.5" class="flex-1 navy-slider" oninput="onAssumptionChange('taxRate', this.value)" />
-            <input id="num_taxRate" type="number" step="0.5" class="w-16 text-right text-xs font-bold bg-white border border-[#D6DFE8] rounded px-1.5 py-1 focus:outline-none focus:ring-1 focus:ring-[#1B365D]" oninput="onAssumptionChange('taxRate', this.value)" />
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 12 欄動態損益表 -->
-    <section class="bg-white border border-[#D6DFE8] rounded-lg p-3 shadow-sm">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <div class="flex items-center gap-2">
-          <h2 id="tableTitle" class="text-sm font-bold text-[#1B365D]">3017 奇鋐 — 簡明損益表</h2>
-          <span class="text-[11px] text-slate-500 font-semibold">(單位：新台幣千元，每股盈餘為元)</span>
-        </div>
-        <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
-          <span class="inline-flex items-center gap-1"><span class="w-3 h-3 bg-[#E2E8F0] border border-slate-300 inline-block"></span>歷史年度</span>
-          <span class="inline-flex items-center gap-1"><span class="w-3 h-3 bg-[#EBF5FB] border border-slate-300 inline-block"></span>預估年度</span>
-          <span class="inline-flex items-center gap-1"><span class="w-3 h-3 bg-[#FFF9DB] border border-[#EAB308] inline-block"></span>可編輯預估格</span>
+        <div class="card-control">
+          <input type="range" id="rngGm" min="0" max="85" step="0.1" value="40" />
+          <input type="number" id="inpGm" min="-50" max="100" step="0.1" value="40" />
         </div>
       </div>
 
-      <div class="table-container" id="isTableContainer">
-        <!-- 由 JS 動態生成 12 欄損益表 -->
+      <!-- 3. 營業利益率 (%) -->
+      <div class="assumption-card">
+        <div class="card-top">
+          <span class="card-label">營業利益率 (%)</span>
+          <span class="card-value" id="lblOm">0.0%</span>
+        </div>
+        <div class="card-control">
+          <input type="range" id="rngOm" min="-20" max="75" step="0.1" value="25" />
+          <input type="number" id="inpOm" min="-100" max="100" step="0.1" value="25" />
+        </div>
       </div>
 
-      <p class="text-[11px] text-slate-500 mt-2">
-        ※ 說明：負數以會計括號 <code>(1,234)</code> 及暗紅字顯示；調整「毛利率 (%)」自動反推營業成本，調整「營業利益率 (%)」自動反推營業費用合計。直接修改表格內淡黃色預估格數字，會立即重算該季明細科目、自動更新 <code>2026(F)</code> 與 <code>2027(F)</code> 年度加總，以及所有 QoQ%、YoY% 與 EPS。
-      </p>
-    </section>
+      <!-- 4. 營收成長 (YoY %) -->
+      <div class="assumption-card">
+        <div class="card-top">
+          <span class="card-label">營收成長 (YoY %)</span>
+          <span class="card-value" id="lblRevYoy">0.0%</span>
+        </div>
+        <div class="card-control">
+          <input type="range" id="rngRevYoy" min="-50" max="120" step="0.5" value="15" />
+          <input type="number" id="inpRevYoy" min="-90" max="300" step="0.5" value="15" />
+        </div>
+      </div>
 
-  </main>
+      <!-- 5. 業外數字 (千元) -->
+      <div class="assumption-card">
+        <div class="card-top">
+          <span class="card-label">業外數字 (千元)</span>
+          <span class="card-value" id="lblNonOp">0</span>
+        </div>
+        <div class="card-control">
+          <input type="range" id="rngNonOp" min="-500000" max="500000" step="1000" value="0" />
+          <input type="number" id="inpNonOp" step="1000" value="0" />
+        </div>
+      </div>
 
-  <div id="toast">已更新並儲存</div>
+      <!-- 6. 實質稅率 (%) -->
+      <div class="assumption-card">
+        <div class="card-top">
+          <span class="card-label">實質稅率 (%)</span>
+          <span class="card-value" id="lblTaxRate">20.0%</span>
+        </div>
+        <div class="card-control">
+          <input type="range" id="rngTaxRate" min="0" max="45" step="0.5" value="20" />
+          <input type="number" id="inpTaxRate" min="0" max="60" step="0.5" value="20" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="table-meta">
+    <div class="legend">
+      <span class="legend-item"><span class="swatch" style="background:#24476E;"></span>年度表頭</span>
+      <span class="legend-item"><span class="swatch" style="background:#335C67;"></span>季度表頭</span>
+      <span class="legend-item"><span class="swatch" style="background:#E2E8F0;"></span>歷史年度</span>
+      <span class="legend-item"><span class="swatch" style="background:#EBF5FB;"></span>預估區間</span>
+      <span class="legend-item"><span class="swatch" style="background:#FEF9C3;border-color:#EAB308;"></span>當前可編輯格（點擊直接輸入反推）</span>
+    </div>
+    <div>單位：新台幣千元（EPS 為元，比率為 %）</div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="is-table" id="isTable"></table>
+  </div>
+
+  <div id="toast">已儲存並更新</div>
 
   <script>
-    // =========================================================================
-    // 1. 內建個股歷史與市場共識預估資料庫（單位：新台幣千元，股本亦為千元）
-    // =========================================================================
-    const STOCK_DB = {
-      "3017": {
-        name: "奇鋐",
-        capitalK: 3876000,
-        opexSplit: { sell: 0.25, admin: 0.35, rnd: 0.40 },
-        annuals: {
-          "2024": { rev: 71760000, cogs: 54968000, sell: 1850000, admin: 2590000, rnd: 2960000, intInc: 420000, intExp: 280000, invInc: 110000, othNonOp: 260000, tax: 2150000, minority: 120000 },
-          "2025": { rev: 86420000, cogs: 64988000, sell: 2180000, admin: 3052000, rnd: 3488000, intInc: 490000, intExp: 310000, invInc: 145000, othNonOp: 315000, tax: 2840000, minority: 140000 }
-        },
-        quartersHist: {
-          "25Q1": { rev: 19200000, cogs: 14592000, sell: 490000, admin: 686000, rnd: 784000, intInc: 110000, intExp: 72000, invInc: 30000, othNonOp: 65000, tax: 605000, minority: 30000 },
-          "25Q2": { rev: 21100000, cogs: 15867000, sell: 530000, admin: 742000, rnd: 848000, intInc: 120000, intExp: 76000, invInc: 35000, othNonOp: 78000, tax: 690000, minority: 34000 },
-          "25Q3": { rev: 22420000, cogs: 16815000, sell: 565000, admin: 791000, rnd: 904000, intInc: 125000, intExp: 80000, invInc: 38000, othNonOp: 82000, tax: 740000, minority: 36000 },
-          "25Q4": { rev: 23700000, cogs: 17714000, sell: 595000, admin: 833000, rnd: 952000, intInc: 135000, intExp: 82000, invInc: 42000, othNonOp: 90000, tax: 805000, minority: 40000 },
-          "26Q1": { rev: 23400000, cogs: 17363000, sell: 585000, admin: 819000, rnd: 936000, intInc: 130000, intExp: 78000, invInc: 40000, othNonOp: 86000, tax: 802000, minority: 38000 },
-          "26Q2": { rev: 25600000, cogs: 18944000, sell: 635000, admin: 889000, rnd: 1016000, intInc: 140000, intExp: 80000, invInc: 45000, othNonOp: 95000, tax: 890000, minority: 42000 },
-          "26Q3": { rev: 27150000, cogs: 20037000, sell: 670000, admin: 938000, rnd: 1072000, intInc: 145000, intExp: 82000, invInc: 48000, othNonOp: 98000, tax: 955000, minority: 44000 }
-        },
-        consensus: { revYoy: 22.0, grossMargin: 26.2, opMargin: 16.4, nonOp: 210000, taxRate: 20.5 }
-      },
-      "2308": {
-        name: "台達電",
-        capitalK: 25975000,
-        opexSplit: { sell: 0.24, admin: 0.30, rnd: 0.46 },
-        annuals: {
-          "2024": { rev: 421148000, cogs: 286381000, sell: 20215000, admin: 25269000, rnd: 38746000, intInc: 2940000, intExp: 1680000, invInc: 980000, othNonOp: 1850000, tax: 12150000, minority: 4210000 },
-          "2025": { rev: 472850000, cogs: 316810000, sell: 22697000, admin: 28371000, rnd: 43502000, intInc: 3120000, intExp: 1720000, invInc: 1120000, othNonOp: 2050000, tax: 14560000, minority: 4820000 }
-        },
-        quartersHist: {
-          "25Q1": { rev: 106800000, cogs: 71876000, sell: 5126000, admin: 6408000, rnd: 9826000, intInc: 740000, intExp: 410000, invInc: 250000, othNonOp: 460000, tax: 3210000, minority: 1080000 },
-          "25Q2": { rev: 116400000, cogs: 77988000, sell: 5587000, admin: 6984000, rnd: 10709000, intInc: 770000, intExp: 425000, invInc: 280000, othNonOp: 510000, tax: 3580000, minority: 1190000 },
-          "25Q3": { rev: 122150000, cogs: 81596000, sell: 5863000, admin: 7329000, rnd: 11238000, intInc: 795000, intExp: 435000, invInc: 290000, othNonOp: 530000, tax: 3820000, minority: 1260000 },
-          "25Q4": { rev: 127500000, cogs: 85350000, sell: 6121000, admin: 7650000, rnd: 11729000, intInc: 815000, intExp: 450000, invInc: 300000, othNonOp: 550000, tax: 3950000, minority: 1290000 },
-          "26Q1": { rev: 121200000, cogs: 80356000, sell: 5818000, admin: 7272000, rnd: 11150000, intInc: 780000, intExp: 420000, invInc: 290000, othNonOp: 510000, tax: 3890000, minority: 1240000 },
-          "26Q2": { rev: 132600000, cogs: 87781000, sell: 6365000, admin: 7956000, rnd: 12199000, intInc: 820000, intExp: 440000, invInc: 310000, othNonOp: 560000, tax: 4290000, minority: 1350000 },
-          "26Q3": { rev: 138400000, cogs: 91344000, sell: 6643000, admin: 8304000, rnd: 12733000, intInc: 840000, intExp: 450000, invInc: 330000, othNonOp: 580000, tax: 4520000, minority: 1410000 }
-        },
-        consensus: { revYoy: 15.0, grossMargin: 34.2, opMargin: 14.6, nonOp: 1280000, taxRate: 22.0 }
-      },
-      "2383": {
-        name: "台光電",
-        capitalK: 3485000,
-        opexSplit: { sell: 0.22, admin: 0.36, rnd: 0.42 },
-        annuals: {
-          "2024": { rev: 64370000, cogs: 46346000, sell: 1345000, admin: 2201000, rnd: 2569000, intInc: 290000, intExp: 180000, invInc: 60000, othNonOp: 170000, tax: 2570000, minority: 0 },
-          "2025": { rev: 78520000, cogs: 55749000, sell: 1589000, admin: 2601000, rnd: 3034000, intInc: 350000, intExp: 205000, invInc: 75000, othNonOp: 200000, tax: 3350000, minority: 0 }
-        },
-        quartersHist: {
-          "25Q1": { rev: 17400000, cogs: 12441000, sell: 356000, admin: 582000, rnd: 680000, intInc: 80000, intExp: 48000, invInc: 15000, othNonOp: 45000, tax: 720000, minority: 0 },
-          "25Q2": { rev: 19200000, cogs: 13632000, sell: 389000, admin: 636000, rnd: 741000, intInc: 88000, intExp: 50000, invInc: 18000, othNonOp: 49000, tax: 820000, minority: 0 },
-          "25Q3": { rev: 20420000, cogs: 14457000, sell: 413000, admin: 676000, rnd: 790000, intInc: 90000, intExp: 52000, invInc: 20000, othNonOp: 50000, tax: 880000, minority: 0 },
-          "25Q4": { rev: 21500000, cogs: 15219000, sell: 431000, admin: 707000, rnd: 823000, intInc: 92000, intExp: 55000, invInc: 22000, othNonOp: 56000, tax: 930000, minority: 0 },
-          "26Q1": { rev: 21200000, cogs: 14882000, sell: 420000, admin: 687000, rnd: 801000, intInc: 90000, intExp: 52000, invInc: 20000, othNonOp: 54000, tax: 945000, minority: 0 },
-          "26Q2": { rev: 23400000, cogs: 16380000, sell: 458000, admin: 750000, rnd: 875000, intInc: 98000, intExp: 55000, invInc: 24000, othNonOp: 58000, tax: 1060000, minority: 0 },
-          "26Q3": { rev: 24900000, cogs: 17380000, sell: 488000, admin: 798000, rnd: 930000, intInc: 102000, intExp: 56000, invInc: 26000, othNonOp: 60000, tax: 1140000, minority: 0 }
-        },
-        consensus: { revYoy: 20.0, grossMargin: 30.2, opMargin: 21.3, nonOp: 130000, taxRate: 21.0 }
-      },
-      "6753": {
-        name: "龍德造船",
-        capitalK: 1126000,
-        opexSplit: { sell: 0.14, admin: 0.56, rnd: 0.30 },
-        annuals: {
-          "2024": { rev: 5120000, cogs: 4147000, sell: 68000, admin: 274000, rnd: 148000, intInc: 38000, intExp: 14000, invInc: 6000, othNonOp: 22000, tax: 120000, minority: 0 },
-          "2025": { rev: 5890000, cogs: 4683000, sell: 76000, admin: 302000, rnd: 162000, intInc: 42000, intExp: 15000, invInc: 8000, othNonOp: 18000, tax: 144000, minority: 0 }
-        },
-        quartersHist: {
-          "25Q1": { rev: 1310000, cogs: 1045000, sell: 18000, admin: 72000, rnd: 38000, intInc: 10000, intExp: 4000, invInc: 2000, othNonOp: 4000, tax: 30000, minority: 0 },
-          "25Q2": { rev: 1480000, cogs: 1178000, sell: 19000, admin: 76000, rnd: 41000, intInc: 11000, intExp: 4000, invInc: 2000, othNonOp: 5000, tax: 36000, minority: 0 },
-          "25Q3": { rev: 1510000, cogs: 1196000, sell: 19000, admin: 77000, rnd: 41000, intInc: 10000, intExp: 3000, invInc: 2000, othNonOp: 4000, tax: 38000, minority: 0 },
-          "25Q4": { rev: 1590000, cogs: 1264000, sell: 20000, admin: 77000, rnd: 42000, intInc: 11000, intExp: 4000, invInc: 2000, othNonOp: 5000, tax: 40000, minority: 0 },
-          "26Q1": { rev: 1495000, cogs: 1181000, sell: 19000, admin: 75000, rnd: 41000, intInc: 11000, intExp: 4000, invInc: 2000, othNonOp: 5000, tax: 39000, minority: 0 },
-          "26Q2": { rev: 1680000, cogs: 1319000, sell: 21000, admin: 80000, rnd: 44000, intInc: 12000, intExp: 4000, invInc: 3000, othNonOp: 6000, tax: 47000, minority: 0 },
-          "26Q3": { rev: 1715000, cogs: 1341000, sell: 21000, admin: 81000, rnd: 45000, intInc: 11000, intExp: 3000, invInc: 2000, othNonOp: 5000, tax: 48000, minority: 0 }
-        },
-        consensus: { revYoy: 14.0, grossMargin: 21.8, opMargin: 13.2, nonOp: 15000, taxRate: 20.0 }
-      },
-      "8033": {
-        name: "雷虎",
-        capitalK: 1650000,
-        opexSplit: { sell: 0.44, admin: 0.36, rnd: 0.20 },
-        annuals: {
-          "2024": { rev: 1263000, cogs: 758000, sell: 185000, admin: 152000, rnd: 84000, intInc: 12000, intExp: 6000, invInc: -8000, othNonOp: 18000, tax: 21000, minority: 2000 },
-          "2025": { rev: 1485000, cogs: 869000, sell: 210000, admin: 172000, rnd: 96000, intInc: 15000, intExp: 6000, invInc: -4000, othNonOp: 22000, tax: 34000, minority: 1000 }
-        },
-        quartersHist: {
-          "25Q1": { rev: 332000, cogs: 196000, sell: 48000, admin: 39000, rnd: 22000, intInc: 3000, intExp: 1000, invInc: -1000, othNonOp: 5000, tax: 7000, minority: 0 },
-          "25Q2": { rev: 368000, cogs: 215000, sell: 52000, admin: 43000, rnd: 24000, intInc: 4000, intExp: 2000, invInc: -1000, othNonOp: 6000, tax: 8000, minority: 0 },
-          "25Q3": { rev: 382000, cogs: 222000, sell: 54000, admin: 44000, rnd: 25000, intInc: 4000, intExp: 2000, invInc: -1000, othNonOp: 5000, tax: 9000, minority: 0 },
-          "25Q4": { rev: 403000, cogs: 236000, sell: 56000, admin: 46000, rnd: 25000, intInc: 4000, intExp: 1000, invInc: -1000, othNonOp: 6000, tax: 10000, minority: 1000 },
-          "26Q1": { rev: 385000, cogs: 221000, sell: 54000, admin: 44000, rnd: 24000, intInc: 4000, intExp: 2000, invInc: 0, othNonOp: 6000, tax: 10000, minority: 0 },
-          "26Q2": { rev: 428000, cogs: 244000, sell: 59000, admin: 48000, rnd: 27000, intInc: 4000, intExp: 2000, invInc: 1000, othNonOp: 7000, tax: 12000, minority: 0 },
-          "26Q3": { rev: 446000, cogs: 254000, sell: 61000, admin: 50000, rnd: 28000, intInc: 5000, intExp: 2000, invInc: 1000, othNonOp: 6000, tax: 13000, minority: 0 }
-        },
-        consensus: { revYoy: 18.0, grossMargin: 43.2, opMargin: 12.4, nonOp: 10000, taxRate: 20.0 }
-      }
+    const FORECAST_KEYS = ['26Q4', '27Q1', '27Q2', '27Q3', '27Q4'];
+    const FORECAST_LABELS = {
+      '26Q4': '26Q4(F)', '27Q1': '27Q1(F)', '27Q2': '27Q2(F)', '27Q3': '27Q3(F)', '27Q4': '27Q4(F)'
     };
+    const COLS = [
+      { key: '2024', label: '2024', kind: 'annual', isForecast: false, histAnnual: true },
+      { key: '2025', label: '2025', kind: 'annual', isForecast: false, histAnnual: true },
+      { key: '26Q1', label: '26Q1', kind: 'quarter', isForecast: false },
+      { key: '26Q2', label: '26Q2', kind: 'quarter', isForecast: false },
+      { key: '26Q3', label: '26Q3', kind: 'quarter', isForecast: false },
+      { key: '26Q4', label: '26Q4(F)', kind: 'quarter', isForecast: true },
+      { key: '2026', label: '2026(F)', kind: 'annual', isForecast: true },
+      { key: '27Q1', label: '27Q1(F)', kind: 'quarter', isForecast: true },
+      { key: '27Q2', label: '27Q2(F)', kind: 'quarter', isForecast: true },
+      { key: '27Q3', label: '27Q3(F)', kind: 'quarter', isForecast: true },
+      { key: '27Q4', label: '27Q4(F)', kind: 'quarter', isForecast: true },
+      { key: '2027', label: '2027(F)', kind: 'annual', isForecast: true }
+    ];
 
-    const FORECAST_QS = ["26Q4(F)", "27Q1(F)", "27Q2(F)", "27Q3(F)", "27Q4(F)"];
-    const PERIOD_SLIDER_LABELS = ["26Q4(F)", "27Q1(F)", "27Q2(F)", "27Q3(F)", "27Q4(F)", "全部預估季"];
-    const STORAGE_KEY = "is_model_3x2_v3";
+    const FALLBACK_STOCKS = [
+      { id: '2330', name: '台積電', sharesK: 2593273, baseRevQ: 820000, gm: 57.5, om: 47.0, nonOp: 18000, tax: 16.5 },
+      { id: '3017', name: '奇鋐', sharesK: 38600, baseRevQ: 22500, gm: 25.2, om: 16.8, nonOp: 180, tax: 21.0 },
+      { id: '2308', name: '台達電', sharesK: 259754, baseRevQ: 118000, gm: 33.4, om: 12.6, nonOp: 1500, tax: 21.5 },
+      { id: '2383', name: '台光電', sharesK: 34400, baseRevQ: 19200, gm: 28.5, om: 19.2, nonOp: 120, tax: 20.5 }
+    ];
 
-    let currentStock = "3017";
-    let selectedSliderIdx = 0; // 0~4 單季，5 全部預估季
-    let appState = {};
+    let stockList = [];
+    let currentStockId = '2330';
+    let currentStockName = '台積電';
+    let sharesK = 2593273;
+    let histData = {};
+    let forecasts = {};
+    let activeIdx = 0;
+    let isSyncingFromParent = false;
+
+    const stockSelect = document.getElementById('stockSelect');
+    const dataBadge = document.getElementById('dataBadge');
+    const periodSlider = document.getElementById('periodSlider');
+    const lockCheckbox = document.getElementById('lockCheckbox');
+
+    const storageKey = () => `is_model_v4_${currentStockId}`;
 
     function showToast(msg) {
-      const el = document.getElementById("toast");
+      const el = document.getElementById('toast');
       el.textContent = msg;
-      el.classList.add("show");
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 1800);
     }
 
-    function loadState() {
-      try {
-        appState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-      } catch (e) {
-        appState = {};
-      }
+    function fmtNum(v) {
+      if (v === null || v === undefined || Number.isNaN(v)) return '-';
+      return Math.round(v).toLocaleString('en-US');
+    }
+    function fmtPct(v) {
+      if (v === null || v === undefined || Number.isNaN(v)) return '-';
+      return v.toFixed(1) + '%';
+    }
+    function fmtEps(v) {
+      if (v === null || v === undefined || Number.isNaN(v)) return '-';
+      return v.toFixed(2);
     }
 
-    function persistState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      } catch (e) {}
-    }
-
-    function getStockState(sid) {
-      if (!appState[sid]) {
-        const c = STOCK_DB[sid].consensus;
-        const quarters = {};
-        FORECAST_QS.forEach(q => {
-          quarters[q] = {
-            revYoy: c.revYoy,
-            grossMargin: c.grossMargin,
-            opMargin: c.opMargin,
-            nonOp: c.nonOp,
-            taxRate: c.taxRate,
-            locked: false,
-            revOverride: null
-          };
-        });
-        appState[sid] = { quarters };
-      }
-      return appState[sid];
-    }
-
-    function updateDeadlineCountdown() {
+    function updateDeadlineBanner() {
       const now = new Date();
-      const schedule = [
-        { date: "2027-03-31", label: "2026 年報 / Q4 季報" },
-        { date: "2027-05-15", label: "2027 Q1 季報" },
-        { date: "2027-08-14", label: "2027 Q2 半年報" },
-        { date: "2027-11-14", label: "2027 Q3 季報" }
+      const y = now.getFullYear();
+      const deadlines = [
+        { label: `${y} 年報`, date: new Date(y, 2, 31) },
+        { label: `${y} Q1 財報`, date: new Date(y, 4, 15) },
+        { label: `${y} Q2 財報`, date: new Date(y, 7, 14) },
+        { label: `${y} Q3 財報`, date: new Date(y, 10, 14) },
+        { label: `${y + 1} 年報`, date: new Date(y + 1, 2, 31) }
       ];
-      const next = schedule.find(s => new Date(s.date + "T23:59:59+08:00") >= now) || schedule[0];
-      const diff = Math.max(0, Math.ceil((new Date(next.date + "T00:00:00+08:00") - now) / 86400000));
-      document.getElementById("deadlineCountdown").innerHTML =
-        `下期為 <strong>${next.label}</strong>（截止日 <strong>${next.date}</strong>，倒數 <strong>${diff}</strong> 天）`;
+      const next = deadlines.find(d => d.date >= now) || deadlines[deadlines.length - 1];
+      const diffDays = Math.ceil((next.date - now) / (1000 * 60 * 60 * 24));
+      document.getElementById('deadlineBadge').textContent = `距法定 ${next.label} 截止還有 ${diffDays} 天`;
     }
 
-    function checkEarningsUpdate() {
-      const stock = STOCK_DB[currentStock];
-      showToast(`${currentStock} ${stock.name} 最新完整季報為 26Q3，待 2027/03/31 年報公佈後自動更新。`);
-    }
-
-    function fmtAcct(val, isEps = false) {
-      if (val === null || val === undefined || Number.isNaN(val) || !Number.isFinite(val)) return "—";
-      if (isEps) {
-        const s = Math.abs(val).toFixed(2);
-        return val < -0.004 ? `(${s})` : s;
-      }
-      const v = Math.round(val);
-      const s = Math.abs(v).toLocaleString("zh-Hant");
-      return v < 0 ? `(${s})` : s;
-    }
-
-    function fmtPct(val) {
-      if (val === null || val === undefined || Number.isNaN(val) || !Number.isFinite(val)) return "N.A.";
-      return val.toFixed(1);
-    }
-
-    function calcGrowth(cur, prev) {
-      if (cur === null || prev === null || prev === undefined || prev <= 0) return null;
-      return ((cur - prev) / Math.abs(prev)) * 100.0;
-    }
-
-    function enrichRaw(raw, capitalK) {
-      const gross = raw.rev - raw.cogs;
-      const opex = raw.sell + raw.admin + raw.rnd;
-      const opInc = gross - opex;
-      const nonOpTotal = raw.intInc - raw.intExp + raw.invInc + raw.othNonOp;
-      const preTax = opInc + nonOpTotal;
-      const net = preTax - raw.tax - raw.minority;
-      const shares = capitalK / 10; // 面額10元股數（千股）
-      const eps = shares > 0 ? net / shares : 0;
+    function makeQuarterRecord(rev, gmPct, omPct, nonOp, taxPct) {
+      const gp = rev * (gmPct / 100);
+      const opInc = rev * (omPct / 100);
+      const opex = gp - opInc;
+      const ebt = opInc + nonOp;
+      const tax = ebt > 0 ? ebt * (taxPct / 100) : 0;
+      const net = ebt - tax;
       return {
-        ...raw,
-        gross,
-        opex,
-        opInc,
-        nonOpTotal,
-        preTax,
-        net,
-        capitalK,
-        eps,
-        gmr: raw.rev > 0 ? (gross / raw.rev) * 100 : null,
-        omr: raw.rev > 0 ? (opInc / raw.rev) * 100 : null,
-        pmr: raw.rev > 0 ? (preTax / raw.rev) * 100 : null,
-        nmr: raw.rev > 0 ? (net / raw.rev) * 100 : null,
-        etr: preTax > 0 ? (raw.tax / preTax) * 100 : null
+        rev, cogs: rev - gp, gp, opex, opInc, nonOp, ebt, tax, net,
+        gmPct, omPct, taxPct,
+        eps: sharesK > 0 ? net / sharesK * 10 : 0
       };
     }
 
-    function sumPeriods(list, capitalK) {
-      const sumF = f => list.reduce((acc, x) => acc + (x[f] || 0), 0);
-      return enrichRaw({
-        rev: sumF("rev"),
-        cogs: sumF("cogs"),
-        sell: sumF("sell"),
-        admin: sumF("admin"),
-        rnd: sumF("rnd"),
-        intInc: sumF("intInc"),
-        intExp: sumF("intExp"),
-        invInc: sumF("invInc"),
-        othNonOp: sumF("othNonOp"),
-        tax: sumF("tax"),
-        minority: sumF("minority")
-      }, capitalK);
+    function buildSampleData(meta) {
+      const r = meta.baseRevQ || 50000;
+      sharesK = meta.sharesK || 100000;
+      histData = {
+        '2024': makeQuarterRecord(r * 3.45, meta.gm - 1.5, meta.om - 2.0, meta.nonOp * 3.5, meta.tax),
+        '2025': makeQuarterRecord(r * 3.85, meta.gm - 0.6, meta.om - 0.8, meta.nonOp * 3.8, meta.tax),
+        '26Q1': makeQuarterRecord(r * 0.96, meta.gm - 0.4, meta.om - 0.5, meta.nonOp * 0.9, meta.tax),
+        '26Q2': makeQuarterRecord(r * 1.00, meta.gm, meta.om, meta.nonOp * 1.0, meta.tax),
+        '26Q3': makeQuarterRecord(r * 1.05, meta.gm + 0.3, meta.om + 0.4, meta.nonOp * 1.0, meta.tax)
+      };
+      initDefaultForecasts(meta.gm + 0.4, meta.om + 0.5, meta.nonOp, meta.tax, 12);
     }
 
-    // 雙向反推：毛利率反推營業成本、營業利益率反推營業費用合計
-    function buildForecastQ(baseRev, qState, stock) {
-      const rev = qState.revOverride !== null && qState.revOverride !== undefined
-        ? qState.revOverride
-        : baseRev * (1 + qState.revYoy / 100);
-      const gross = rev * (qState.grossMargin / 100);
-      const cogs = rev - gross;
-      const opInc = rev * (qState.opMargin / 100);
-      const opex = gross - opInc;
-      const sell = opex * stock.opexSplit.sell;
-      const admin = opex * stock.opexSplit.admin;
-      const rnd = opex - sell - admin;
-
-      const nonOpTotal = qState.nonOp;
-      const intInc = Math.max(0, Math.round(Math.abs(nonOpTotal) * 0.4));
-      const intExp = Math.max(0, Math.round(Math.abs(nonOpTotal) * 0.15));
-      const invInc = 0;
-      const othNonOp = nonOpTotal - (intInc - intExp + invInc);
-
-      const preTax = opInc + nonOpTotal;
-      const tax = preTax > 0 ? preTax * (qState.taxRate / 100) : 0;
-      return enrichRaw({
-        rev, cogs, sell, admin, rnd,
-        intInc, intExp, invInc, othNonOp,
-        tax, minority: 0
-      }, stock.capitalK);
-    }
-
-    function computeModel(sid) {
-      const stock = STOCK_DB[sid];
-      const st = getStockState(sid);
-      const cap = stock.capitalK;
-
-      const y24 = enrichRaw(stock.annuals["2024"], cap);
-      const y25 = enrichRaw(stock.annuals["2025"], cap);
-
-      const q25_1 = enrichRaw(stock.quartersHist["25Q1"], cap);
-      const q25_2 = enrichRaw(stock.quartersHist["25Q2"], cap);
-      const q25_3 = enrichRaw(stock.quartersHist["25Q3"], cap);
-      const q25_4 = enrichRaw(stock.quartersHist["25Q4"], cap);
-
-      const q26_1 = enrichRaw(stock.quartersHist["26Q1"], cap);
-      const q26_2 = enrichRaw(stock.quartersHist["26Q2"], cap);
-      const q26_3 = enrichRaw(stock.quartersHist["26Q3"], cap);
-
-      const q26_4 = buildForecastQ(q25_4.rev, st.quarters["26Q4(F)"], stock);
-      const y26 = sumPeriods([q26_1, q26_2, q26_3, q26_4], cap);
-
-      const q27_1 = buildForecastQ(q26_1.rev, st.quarters["27Q1(F)"], stock);
-      const q27_2 = buildForecastQ(q26_2.rev, st.quarters["27Q2(F)"], stock);
-      const q27_3 = buildForecastQ(q26_3.rev, st.quarters["27Q3(F)"], stock);
-      const q27_4 = buildForecastQ(q26_4.rev, st.quarters["27Q4(F)"], stock);
-      const y27 = sumPeriods([q27_1, q27_2, q27_3, q27_4], cap);
-
-      const cols = [
-        { key: "2024", label: "2024", kind: "annual-hist", data: y24, prevY: null, prevQ: null },
-        { key: "2025", label: "2025", kind: "annual-hist", data: y25, prevY: y24, prevQ: null },
-        { key: "26Q1", label: "26Q1", kind: "q-hist", data: q26_1, prevY: q25_1, prevQ: q25_4 },
-        { key: "26Q2", label: "26Q2", kind: "q-hist", data: q26_2, prevY: q25_2, prevQ: q26_1 },
-        { key: "26Q3", label: "26Q3", kind: "q-hist", data: q26_3, prevY: q25_3, prevQ: q26_2 },
-        { key: "26Q4(F)", label: "26Q4(F)", kind: "q-est", data: q26_4, prevY: q25_4, prevQ: q26_3, baseRev: q25_4.rev },
-        { key: "2026(F)", label: "2026(F)", kind: "annual-est", data: y26, prevY: y25, prevQ: null },
-        { key: "27Q1(F)", label: "27Q1(F)", kind: "q-est", data: q27_1, prevY: q26_1, prevQ: q26_4, baseRev: q26_1.rev },
-        { key: "27Q2(F)", label: "27Q2(F)", kind: "q-est", data: q27_2, prevY: q26_2, prevQ: q27_1, baseRev: q26_2.rev },
-        { key: "27Q3(F)", label: "27Q3(F)", kind: "q-est", data: q27_3, prevY: q26_3, prevQ: q27_2, baseRev: q26_3.rev },
-        { key: "27Q4(F)", label: "27Q4(F)", kind: "q-est", data: q27_4, prevY: q26_4, prevQ: q27_3, baseRev: q26_4.rev },
-        { key: "2027(F)", label: "2027(F)", kind: "annual-est", data: y27, prevY: y26, prevQ: null }
-      ];
-      return { stock, cols };
-    }
-
-    function getTargetQuarterKeys() {
-      if (selectedSliderIdx === 5) return [...FORECAST_QS];
-      return [FORECAST_QS[selectedSliderIdx]];
-    }
-
-    function isPeriodLocked() {
-      const st = getStockState(currentStock);
-      return getTargetQuarterKeys().every(q => st.quarters[q].locked);
-    }
-
-    function formatDisplayVal(field, val) {
-      if (field === "revYoy") return `${val >= 0 ? "+" : ""}${Number(val).toFixed(1)}%`;
-      if (field === "nonOp") return Number(val).toLocaleString("zh-Hant");
-      return `${Number(val).toFixed(1)}%`;
-    }
-
-    function syncPanelControls() {
-      const st = getStockState(currentStock);
-      const targets = getTargetQuarterKeys();
-      const refQ = st.quarters[targets[0]];
-      const locked = isPeriodLocked();
-
-      document.getElementById("selectedPeriodBadge").textContent = PERIOD_SLIDER_LABELS[selectedSliderIdx];
-      document.querySelectorAll("#periodTicks span").forEach(sp => {
-        const active = Number(sp.dataset.idx) === selectedSliderIdx;
-        sp.className = active ? "text-[#1B365D] font-extrabold" : "text-slate-500";
-      });
-
-      document.getElementById("lockCheckbox").checked = locked;
-      document.getElementById("lockLabel").textContent = locked ? "已鎖定（唯讀）" : "鎖定不能修改";
-
-      const fields = ["revYoy", "grossMargin", "opMargin", "nonOp", "taxRate"];
-      fields.forEach(f => {
-        const rng = document.getElementById("rng_" + f);
-        const num = document.getElementById("num_" + f);
-        const valEl = document.getElementById("val_" + f);
-        const box = document.getElementById("box_" + f);
-
-        rng.value = refQ[f];
-        num.value = refQ[f];
-        valEl.textContent = formatDisplayVal(f, refQ[f]);
-        rng.disabled = locked;
-        num.disabled = locked;
-        num.readOnly = locked;
-
-        if (locked) {
-          box.classList.add("bg-slate-100", "border-slate-300");
-          box.classList.remove("bg-[#FFF9DB]/50", "border-[#EAB308]/60");
-        } else {
-          box.classList.remove("bg-slate-100", "border-slate-300");
-          box.classList.add("bg-[#FFF9DB]/50", "border-[#EAB308]/60");
-        }
-      });
-    }
-
-    function onPeriodSliderChange(val) {
-      selectedSliderIdx = Number(val);
-      syncPanelControls();
-      renderTable();
-    }
-
-    function onLockToggle(checked) {
-      const st = getStockState(currentStock);
-      getTargetQuarterKeys().forEach(q => {
-        st.quarters[q].locked = checked;
-      });
-      persistState();
-      syncPanelControls();
-      renderTable();
-      showToast(checked ? `已鎖定 ${PERIOD_SLIDER_LABELS[selectedSliderIdx]}` : `已解除鎖定 ${PERIOD_SLIDER_LABELS[selectedSliderIdx]}`);
-    }
-
-    function onAssumptionChange(field, val) {
-      const n = Number(val);
-      if (Number.isNaN(n)) return;
-      const st = getStockState(currentStock);
-      getTargetQuarterKeys().forEach(q => {
-        if (!st.quarters[q].locked) {
-          st.quarters[q][field] = n;
-          if (field === "revYoy") st.quarters[q].revOverride = null;
-        }
-      });
-      document.getElementById("rng_" + field).value = n;
-      document.getElementById("num_" + field).value = n;
-      document.getElementById("val_" + field).textContent = formatDisplayVal(field, n);
-      persistState();
-      renderTable();
-    }
-
-    function onInlineTableEdit(qKey, field, rawVal, baseRev) {
-      const n = Number(rawVal);
-      if (Number.isNaN(n) || String(rawVal).trim() === "") return;
-      const st = getStockState(currentStock);
-      if (st.quarters[qKey].locked) return;
-      if (field === "rev") {
-        st.quarters[qKey].revOverride = n;
-        if (baseRev > 0) {
-          st.quarters[qKey].revYoy = Math.round(((n - baseRev) / baseRev) * 1000) / 10;
-        }
-      } else {
-        st.quarters[qKey][field] = n;
+    function initDefaultForecasts(gm, om, nonOp, tax, revYoy) {
+      const saved = loadSavedState();
+      if (saved && saved.forecasts) {
+        forecasts = saved.forecasts;
+        activeIdx = typeof saved.activeIdx === 'number' ? saved.activeIdx : 0;
+        return;
       }
-      persistState();
-      syncPanelControls();
-      renderTable();
-    }
-
-    function applyScenario(mode) {
-      const base = STOCK_DB[currentStock].consensus;
-      const st = getStockState(currentStock);
-      getTargetQuarterKeys().forEach(q => {
-        if (st.quarters[q].locked) return;
-        st.quarters[q].revOverride = null;
-        if (mode === "consensus") {
-          Object.assign(st.quarters[q], base);
-        } else if (mode === "bull") {
-          st.quarters[q].revYoy = Math.round((base.revYoy + 5) * 10) / 10;
-          st.quarters[q].grossMargin = Math.round((base.grossMargin + 1.5) * 10) / 10;
-          st.quarters[q].opMargin = Math.round((base.opMargin + 2.0) * 10) / 10;
-          st.quarters[q].nonOp = Math.round(base.nonOp * 1.1);
-          st.quarters[q].taxRate = base.taxRate;
-        } else if (mode === "bear") {
-          st.quarters[q].revYoy = Math.round((base.revYoy - 5) * 10) / 10;
-          st.quarters[q].grossMargin = Math.max(5, Math.round((base.grossMargin - 1.5) * 10) / 10);
-          st.quarters[q].opMargin = Math.round((base.opMargin - 2.0) * 10) / 10;
-          st.quarters[q].nonOp = Math.round(base.nonOp * 0.8);
-          st.quarters[q].taxRate = base.taxRate;
-        }
+      forecasts = {};
+      FORECAST_KEYS.forEach((k, i) => {
+        forecasts[k] = {
+          revYoy: revYoy + (i === 0 ? 0 : 2),
+          gmPct: gm,
+          omPct: om,
+          nonOp: nonOp,
+          taxPct: tax,
+          locked: false
+        };
       });
-      persistState();
-      syncPanelControls();
-      renderTable();
-      showToast(mode === "consensus" ? "已套用市場預估" : (mode === "bull" ? "已套用樂觀情境" : "已套用保守情境"));
+      activeIdx = 0;
     }
 
-    function resetCurrentStock() {
-      delete appState[currentStock];
-      persistState();
-      syncPanelControls();
-      renderTable();
-      showToast(`已重設 ${currentStock} 為預設市場預估`);
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(storageKey());
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(storageKey(), JSON.stringify({ forecasts, activeIdx }));
+      } catch (e) {}
+    }
+
+    function normalizeManifest(raw) {
+      if (Array.isArray(raw)) {
+        return raw.map(item => {
+          if (typeof item === 'string') return { id: item, name: item };
+          return {
+            id: String(item.stock_id || item.id || item.code || item.symbol || ''),
+            name: String(item.name || item.company_name || item.title || item.stock_id || item.id || '')
+          };
+        }).filter(x => x.id);
+      }
+      if (raw && Array.isArray(raw.stocks)) return normalizeManifest(raw.stocks);
+      if (raw && Array.isArray(raw.items)) return normalizeManifest(raw.items);
+      if (raw && typeof raw === 'object') {
+        return Object.entries(raw).map(([k, v]) => ({
+          id: String(k),
+          name: typeof v === 'string' ? v : String((v && (v.name || v.company_name)) || k)
+        }));
+      }
+      return [];
+    }
+
+    function parseRepoFinancials(json) {
+      const fs = json.financial_statements || {};
+      const ann = Array.isArray(fs.income_annual) ? fs.income_annual : [];
+      const qtr = Array.isArray(fs.income_quarterly) ? fs.income_quarterly : [];
+      if (!ann.length && !qtr.length) return false;
+
+      const pick = (obj, keys, def = 0) => {
+        for (const k of keys) {
+          if (obj && obj[k] !== undefined && obj[k] !== null && obj[k] !== '') {
+            const n = Number(obj[k]);
+            if (!Number.isNaN(n)) return n;
+          }
+        }
+        return def;
+      };
+      const convertRow = (row) => {
+        const rev = pick(row, ['revenue', '營業收入', '營業收入淨額']);
+        const gp = pick(row, ['gross_profit', '營業毛利', '營業毛利（毛損）'], rev * 0.35);
+        const opInc = pick(row, ['operating_income', '營業利益', '營業利益（損失）'], rev * 0.2);
+        const nonOp = pick(row, ['non_operating_income', '營業外收入及支出', '營業外收支淨額'], 0);
+        const ebt = pick(row, ['pre_tax_income', '稅前淨利', '繼續營業單位稅前淨利（淨損）'], opInc + nonOp);
+        const tax = pick(row, ['income_tax', '所得稅費用', '所得稅費用（利益）'], ebt > 0 ? ebt * 0.2 : 0);
+        const net = pick(row, ['net_income', '本期淨利', '歸屬母公司業主淨利'], ebt - tax);
+        const eps = pick(row, ['eps', '基本每股盈餘'], 0);
+        const gmPct = rev > 0 ? (gp / rev) * 100 : 0;
+        const omPct = rev > 0 ? (opInc / rev) * 100 : 0;
+        const taxPct = ebt > 0 ? (tax / ebt) * 100 : 20;
+        return {
+          rev, cogs: rev - gp, gp, opex: gp - opInc, opInc, nonOp, ebt, tax, net,
+          gmPct, omPct, taxPct, eps
+        };
+      };
+
+      const findPeriod = (arr, target) => arr.find(r => String(r.period || r.year || r.date || '').includes(target));
+      const r24 = findPeriod(ann, '2024') || ann[ann.length - 2];
+      const r25 = findPeriod(ann, '2025') || ann[ann.length - 1];
+      const baseQ = qtr.length ? convertRow(qtr[qtr.length - 1]) : convertRow(r25 || {});
+      histData = {
+        '2024': r24 ? convertRow(r24) : baseQ,
+        '2025': r25 ? convertRow(r25) : baseQ,
+        '26Q1': findPeriod(qtr, '2026Q1') ? convertRow(findPeriod(qtr, '2026Q1')) : baseQ,
+        '26Q2': findPeriod(qtr, '2026Q2') ? convertRow(findPeriod(qtr, '2026Q2')) : baseQ,
+        '26Q3': findPeriod(qtr, '2026Q3') ? convertRow(findPeriod(qtr, '2026Q3')) : baseQ
+      };
+      if (baseQ.eps > 0 && baseQ.net > 0) {
+        sharesK = Math.round((baseQ.net / baseQ.eps) * 10);
+      }
+      initDefaultForecasts(baseQ.gmPct || 35, baseQ.omPct || 20, baseQ.nonOp || 0, Math.min(Math.max(baseQ.taxPct || 20, 0), 45), 12);
+      return true;
+    }
+
+    function computeAllColumns() {
+      const data = { ...histData };
+      const ref26Q4Rev = (data['2025'] ? data['2025'].rev / 4 : data['26Q3'].rev);
+
+      FORECAST_KEYS.forEach((k) => {
+        const f = forecasts[k];
+        const baseRev = k === '26Q4'
+          ? ref26Q4Rev
+          : data['26' + k.slice(2)].rev;
+        const rev = baseRev * (1 + f.revYoy / 100);
+        data[k] = makeQuarterRecord(rev, f.gmPct, f.omPct, f.nonOp, f.taxPct);
+      });
+
+      const sumAnnual = (qs) => {
+        const rev = qs.reduce((s, q) => s + data[q].rev, 0);
+        const cogs = qs.reduce((s, q) => s + data[q].cogs, 0);
+        const gp = qs.reduce((s, q) => s + data[q].gp, 0);
+        const opex = qs.reduce((s, q) => s + data[q].opex, 0);
+        const opInc = qs.reduce((s, q) => s + data[q].opInc, 0);
+        const nonOp = qs.reduce((s, q) => s + data[q].nonOp, 0);
+        const ebt = qs.reduce((s, q) => s + data[q].ebt, 0);
+        const tax = qs.reduce((s, q) => s + data[q].tax, 0);
+        const net = qs.reduce((s, q) => s + data[q].net, 0);
+        const eps = qs.reduce((s, q) => s + data[q].eps, 0);
+        return {
+          rev, cogs, gp, opex, opInc, nonOp, ebt, tax, net, eps,
+          gmPct: rev > 0 ? gp / rev * 100 : 0,
+          omPct: rev > 0 ? opInc / rev * 100 : 0,
+          taxPct: ebt > 0 ? tax / ebt * 100 : 0
+        };
+      };
+
+      data['2026'] = sumAnnual(['26Q1', '26Q2', '26Q3', '26Q4']);
+      data['2027'] = sumAnnual(['27Q1', '27Q2', '27Q3', '27Q4']);
+
+      const calcG = (cur, prev) => {
+        if (cur === null || cur === undefined || prev === null || prev === undefined || Number.isNaN(cur) || Number.isNaN(prev) || prev <= 0) return null;
+        return ((cur - prev) / Math.abs(prev)) * 100;
+      };
+      const prevQMap = {
+        '26Q2': '26Q1', '26Q3': '26Q2', '26Q4': '26Q3',
+        '27Q1': '26Q4', '27Q2': '27Q1', '27Q3': '27Q2', '27Q4': '27Q3'
+      };
+      const prevYMap = {
+        '2025': '2024', '2026': '2025', '2027': '2026',
+        '27Q1': '26Q1', '27Q2': '26Q2', '27Q3': '26Q3', '27Q4': '26Q4'
+      };
+
+      Object.keys(data).forEach(k => {
+        const d = data[k];
+        if (!d) return;
+        const pq = prevQMap[k] ? data[prevQMap[k]] : null;
+        const py = prevYMap[k] ? data[prevYMap[k]] : null;
+        d.qoqRev = pq ? calcG(d.rev, pq.rev) : null;
+        d.qoqGp = pq ? calcG(d.gp, pq.gp) : null;
+        d.qoqOp = pq ? calcG(d.opInc, pq.opInc) : null;
+        d.qoqEbt = pq ? calcG(d.ebt, pq.ebt) : null;
+        d.qoqNet = pq ? calcG(d.net, pq.net) : null;
+
+        d.yoyRev = py ? calcG(d.rev, py.rev) : null;
+        d.yoyGp = py ? calcG(d.gp, py.gp) : null;
+        d.yoyOp = py ? calcG(d.opInc, py.opInc) : null;
+        d.yoyEbt = py ? calcG(d.ebt, py.ebt) : null;
+        d.yoyNet = py ? calcG(d.net, py.net) : null;
+      });
+
+      return data;
+    }
+
+    function syncPanelUI() {
+      const k = FORECAST_KEYS[activeIdx];
+      const f = forecasts[k];
+      document.getElementById('lblActivePeriod').textContent = FORECAST_LABELS[k];
+      periodSlider.value = activeIdx;
+      lockCheckbox.checked = !!f.locked;
+
+      const pairs = [
+        ['RevYoy', f.revYoy, f.revYoy.toFixed(1) + '%'],
+        ['Gm', f.gmPct, f.gmPct.toFixed(1) + '%'],
+        ['Om', f.omPct, f.omPct.toFixed(1) + '%'],
+        ['NonOp', f.nonOp, fmtNum(f.nonOp)],
+        ['TaxRate', f.taxPct, f.taxPct.toFixed(1) + '%']
+      ];
+      pairs.forEach(([name, val, label]) => {
+        const rng = document.getElementById('rng' + name);
+        const inp = document.getElementById('inp' + name);
+        const lbl = document.getElementById('lbl' + name);
+        rng.value = val;
+        inp.value = name === 'NonOp' ? Math.round(val) : Number(val.toFixed(1));
+        lbl.textContent = label;
+        rng.disabled = !!f.locked;
+        inp.disabled = !!f.locked;
+      });
     }
 
     function renderTable() {
-      const { stock, cols } = computeModel(currentStock);
-      const st = getStockState(currentStock);
-      const activeSet = new Set(getTargetQuarterKeys());
+      const data = computeAllColumns();
+      const activeKey = FORECAST_KEYS[activeIdx];
+      const activeLocked = !!forecasts[activeKey].locked;
 
-      document.getElementById("tableTitle").textContent = `${currentStock} ${stock.name} — 簡明損益表`;
+      const thead = `
+        <thead>
+          <tr>
+            <th class="th-item">科目（千元）</th>
+            ${COLS.map(c => {
+              const cls = c.kind === 'annual' ? 'th-annual' : 'th-quarter';
+              const activeCls = (c.key === activeKey && !activeLocked) ? ' th-active' : '';
+              return `<th class="${cls}${activeCls}">${c.label}</th>`;
+            }).join('')}
+          </tr>
+        </thead>
+      `;
 
-      const rowDefs = [
-        { label: "營業收入淨額", cls: "row-bold row-border-navy", get: c => c.data.rev, editField: "rev" },
-        { label: "營業成本", cls: "", get: c => c.data.cogs },
-        { label: "營業毛利", cls: "row-bold row-border-top row-border-navy", get: c => c.data.gross },
-        { label: "營業費用", type: "section" },
-        { label: "推銷費用", cls: "row-indent", get: c => c.data.sell },
-        { label: "管總費用", cls: "row-indent", get: c => c.data.admin },
-        { label: "研究發展費用", cls: "row-indent", get: c => c.data.rnd },
-        { label: "營業費用合計", cls: "row-bold row-border-top", get: c => c.data.opex },
-        { label: "營業淨利(損)", cls: "row-bold row-border-top row-border-navy", get: c => c.data.opInc },
-        { label: "營業外收支", type: "section" },
-        { label: "利息收入", cls: "row-indent", get: c => c.data.intInc },
-        { label: "利息支出", cls: "row-indent", get: c => c.data.intExp },
-        { label: "投資損益淨額", cls: "row-indent", get: c => c.data.invInc },
-        { label: "其他收支淨額", cls: "row-indent", get: c => c.data.othNonOp },
-        { label: "營業外收支淨額合計", cls: "row-bold row-border-top", get: c => c.data.nonOpTotal, editField: "nonOp" },
-        { label: "稅前淨利", cls: "row-bold row-border-top", get: c => c.data.preTax },
-        { label: "所得稅費用(利益)", cls: "", get: c => c.data.tax },
-        { label: "少數股權", cls: "", get: c => c.data.minority },
-        { label: "稅後淨利", cls: "row-bold row-border-top row-border-double", get: c => c.data.net },
-        { label: "普通股股本", cls: "", get: c => c.data.capitalK },
-        { label: "每股盈餘(元)", cls: "row-bold row-border-double", isEps: true, get: c => c.data.eps },
-        { label: "季成長分析 (QoQ,%)", type: "section" },
-        { label: "營收成長率", mode: "pct", hideAnnual: true, get: c => c.prevQ ? calcGrowth(c.data.rev, c.prevQ.rev) : null },
-        { label: "營業毛利成長率", mode: "pct", hideAnnual: true, get: c => c.prevQ ? calcGrowth(c.data.gross, c.prevQ.gross) : null },
-        { label: "營業利益成長率", mode: "pct", hideAnnual: true, get: c => c.prevQ ? calcGrowth(c.data.opInc, c.prevQ.opInc) : null },
-        { label: "稅前淨利成長率", mode: "pct", hideAnnual: true, get: c => c.prevQ ? calcGrowth(c.data.preTax, c.prevQ.preTax) : null },
-        { label: "稅後淨利成長率", mode: "pct", hideAnnual: true, get: c => c.prevQ ? calcGrowth(c.data.net, c.prevQ.net) : null },
-        { label: "年成長分析 (YoY,%)", type: "section" },
-        { label: "營收成長率", mode: "pct", get: c => c.prevY ? calcGrowth(c.data.rev, c.prevY.rev) : null },
-        { label: "營業毛利成長率", mode: "pct", get: c => c.prevY ? calcGrowth(c.data.gross, c.prevY.gross) : null },
-        { label: "營業利益成長率", mode: "pct", get: c => c.prevY ? calcGrowth(c.data.opInc, c.prevY.opInc) : null },
-        { label: "稅前淨利成長率", mode: "pct", get: c => c.prevY ? calcGrowth(c.data.preTax, c.prevY.preTax) : null },
-        { label: "稅後淨利成長率", mode: "pct", get: c => c.prevY ? calcGrowth(c.data.net, c.prevY.net) : null },
-        { label: "獲利分析 (%)", type: "section" },
-        { label: "營業毛利率", mode: "pct", get: c => c.data.gmr, editField: "grossMargin" },
-        { label: "營業利益率", mode: "pct", get: c => c.data.omr, editField: "opMargin" },
-        { label: "稅前淨利率", mode: "pct", get: c => c.data.pmr },
-        { label: "稅後淨利率", mode: "pct", get: c => c.data.nmr },
-        { label: "實質所得稅率", cls: "row-border-double", mode: "pct", get: c => c.data.etr, editField: "taxRate" }
+      const rows = [
+        { key: 'rev', label: '營業收入淨額', type: 'num', total: true, editField: 'rev' },
+        { key: 'cogs', label: '營業成本', type: 'num' },
+        { key: 'gp', label: '營業毛利', type: 'num', total: true },
+        { key: 'opex', label: '營業費用合計', type: 'num' },
+        { key: 'opInc', label: '營業利益', type: 'num', total: true },
+        { key: 'nonOp', label: '營業外收支淨額合計', type: 'num', editField: 'nonOp' },
+        { key: 'ebt', label: '稅前淨利', type: 'num', total: true },
+        { key: 'tax', label: '所得稅費用', type: 'num' },
+        { key: 'net', label: '歸屬母公司稅後淨利', type: 'num', total: true },
+        { key: 'eps', label: '每股盈餘 EPS (元)', type: 'eps', total: true },
+        { section: true, label: '獲利分析 (%)' },
+        { key: 'gmPct', label: '營業毛利率 (%)', type: 'pct', editField: 'gmPct' },
+        { key: 'omPct', label: '營業利益率 (%)', type: 'pct', editField: 'omPct' },
+        { key: 'taxPct', label: '實質所得稅率 (%)', type: 'pct', editField: 'taxPct' },
+        { section: true, label: '季成長分析 (QoQ, %)' },
+        { key: 'qoqRev', label: '營收成長率 (QoQ)', type: 'pct', hideAnnual: true },
+        { key: 'qoqGp', label: '毛利成長率 (QoQ)', type: 'pct', hideAnnual: true },
+        { key: 'qoqOp', label: '營益成長率 (QoQ)', type: 'pct', hideAnnual: true },
+        { key: 'qoqEbt', label: '稅前成長率 (QoQ)', type: 'pct', hideAnnual: true },
+        { key: 'qoqNet', label: '稅後成長率 (QoQ)', type: 'pct', hideAnnual: true },
+        { section: true, label: '年成長分析 (YoY, %)' },
+        { key: 'yoyRev', label: '營收成長率 (YoY)', type: 'pct' },
+        { key: 'yoyGp', label: '毛利成長率 (YoY)', type: 'pct' },
+        { key: 'yoyOp', label: '營益成長率 (YoY)', type: 'pct' },
+        { key: 'yoyEbt', label: '稅前成長率 (YoY)', type: 'pct' },
+        { key: 'yoyNet', label: '稅後成長率 (YoY)', type: 'pct' }
       ];
 
-      const thead = `<thead><tr>
-        <th class="col-label th-item">科目（千元）</th>
-        ${cols.map(c => {
-          const isAnnual = c.kind === "annual-hist" || c.kind === "annual-est";
-          const periodCls = isAnnual ? "th-annual" : "th-quarter";
-          const isLocked = c.kind === "q-est" && st.quarters[c.key] && st.quarters[c.key].locked;
-          const isActive = activeSet.has(c.key) && !isLocked;
-          return `<th class="${periodCls} ${isActive ? 'th-active' : ''}">${c.label}</th>`;
-        }).join("")}
-      </tr></thead>`;
-
-      const tbody = rowDefs.map(r => {
-        if (r.type === "section") {
-          return `<tr class="row-section"><td class="col-label">${r.label}</td>${cols.map(() => `<td class="cell-blank"></td>`).join("")}</tr>`;
+      const tbody = rows.map(r => {
+        if (r.section) {
+          return `<tr class="row-section"><td class="item-name" colspan="${COLS.length + 1}">${r.label}</td></tr>`;
         }
-        const tds = cols.map(c => {
-          const isAnnual = c.kind === "annual-hist" || c.kind === "annual-est";
-          if (r.hideAnnual && isAnnual) {
-            return `<td class="cell-blank"></td>`;
+        const trCls = r.total ? 'row-total' : '';
+        const tds = COLS.map(c => {
+          const val = data[c.key] ? data[c.key][r.key] : null;
+          const colCls = c.histAnnual ? 'col-hist-annual' : (c.isForecast ? 'col-fcst' : '');
+          if (r.hideAnnual && c.kind === 'annual') {
+            return `<td class="num ${colCls}"></td>`;
           }
-          const rawVal = r.get(c);
-          const isNeg = rawVal !== null && rawVal !== undefined && rawVal < -0.004;
-          const baseColCls = c.kind === "annual-hist" ? "col-annual-hist" : (c.kind === "annual-est" ? "col-annual-est" : "");
-
-          // 拉 Bar 選中的預估季且屬於 5 個可直接 KEY 的關鍵欄位（不顯示鎖圖示）
-          // 僅在「未鎖定」且「拉 Bar 選中的預估季」才輸出淡黃色可編輯輸入框；
-          // 鎖定後直接輸出與其他歷史／試算欄位完全一致的純文字數字格式
-          if (c.kind === "q-est" && r.editField && activeSet.has(c.key) && !st.quarters[c.key].locked) {
-            const inputVal = r.mode === "pct" ? Number(rawVal || 0).toFixed(1) : Math.round(rawVal || 0);
-            const step = r.mode === "pct" ? "0.1" : "1000";
-            return `<td class="cell-yellow">
-              <input type="number" step="${step}" value="${inputVal}"
-                class="cell-input ${isNeg ? 'num-neg' : ''}"
-                onchange="onInlineTableEdit('${c.key}', '${r.editField}', this.value, ${c.baseRev || 0})" />
-            </td>`;
+          const isEditable = c.isForecast && c.key === activeKey && !activeLocked && !!r.editField;
+          if (isEditable) {
+            const rawInput = r.type === 'pct' ? Number((val || 0).toFixed(1)) : Math.round(val || 0);
+            return `<td class="cell-editable"><input type="number" step="${r.type === 'pct' ? '0.1' : '100'}" data-col="${c.key}" data-field="${r.editField}" value="${rawInput}" /></td>`;
           }
+          const formatted = r.type === 'pct' ? fmtPct(val) : (r.type === 'eps' ? fmtEps(val) : fmtNum(val));
+          const negCls = (val !== null && val !== undefined && val < 0) ? ' neg' : '';
+          return `<td class="num ${colCls}${negCls}">${formatted}</td>`;
+        }).join('');
+        return `<tr class="${trCls}"><td class="item-name">${r.label}</td>${tds}</tr>`;
+      }).join('');
 
-          const txt = r.mode === "pct" ? fmtPct(rawVal) : fmtAcct(rawVal, r.isEps);
-          return `<td class="num-right ${baseColCls} ${isNeg ? 'num-neg' : ''}">${txt}</td>`;
-        }).join("");
+      document.getElementById('isTable').innerHTML = thead + `<tbody>${tbody}</tbody>`;
 
-        return `<tr class="${r.cls || ''}"><td class="col-label">${r.label}</td>${tds}</tr>`;
-      }).join("");
+      document.querySelectorAll('#isTable input[data-field]').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          const col = e.target.dataset.col;
+          const field = e.target.dataset.field;
+          const num = parseFloat(e.target.value);
+          if (Number.isNaN(num)) return;
+          const f = forecasts[col];
+          if (field === 'rev') {
+            const curData = computeAllColumns();
+            const baseRev = col === '26Q4' ? (curData['2025'].rev / 4) : curData['26' + col.slice(2)].rev;
+            f.revYoy = baseRev > 0 ? ((num / baseRev) - 1) * 100 : 0;
+          } else {
+            f[field] = num;
+          }
+          saveState();
+          syncPanelUI();
+          renderTable();
+          showToast('已更新並重新計算');
+        });
+      });
+    }
 
-      document.getElementById("isTableContainer").innerHTML = `<table class="is-table">${thead}<tbody>${tbody}</tbody></table>`;
+    function bindPanelInputs() {
+      periodSlider.addEventListener('input', (e) => {
+        activeIdx = Number(e.target.value);
+        saveState();
+        syncPanelUI();
+        renderTable();
+      });
+
+      lockCheckbox.addEventListener('change', (e) => {
+        const k = FORECAST_KEYS[activeIdx];
+        forecasts[k].locked = e.target.checked;
+        saveState();
+        syncPanelUI();
+        renderTable();
+        showToast(e.target.checked ? `${FORECAST_LABELS[k]} 已鎖定` : `${FORECAST_LABELS[k]} 已解鎖`);
+      });
+
+      const wire = (name, prop) => {
+        const rng = document.getElementById('rng' + name);
+        const inp = document.getElementById('inp' + name);
+        const apply = (val) => {
+          const k = FORECAST_KEYS[activeIdx];
+          if (forecasts[k].locked) return;
+          const n = parseFloat(val);
+          if (Number.isNaN(n)) return;
+          forecasts[k][prop] = n;
+          saveState();
+          syncPanelUI();
+          renderTable();
+        };
+        rng.addEventListener('input', (e) => apply(e.target.value));
+        inp.addEventListener('change', (e) => apply(e.target.value));
+      };
+      wire('RevYoy', 'revYoy');
+      wire('Gm', 'gmPct');
+      wire('Om', 'omPct');
+      wire('NonOp', 'nonOp');
+      wire('TaxRate', 'taxPct');
+
+      document.querySelectorAll('[data-scenario]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = FORECAST_KEYS[activeIdx];
+          if (forecasts[k].locked) {
+            showToast('本季已鎖定，請先取消勾選鎖定');
+            return;
+          }
+          const base = histData['26Q3'];
+          if (btn.dataset.scenario === 'conservative') {
+            forecasts[k].revYoy = 0;
+            forecasts[k].gmPct = Number((base.gmPct - 1.5).toFixed(1));
+            forecasts[k].omPct = Number((base.omPct - 2.0).toFixed(1));
+          } else if (btn.dataset.scenario === 'base') {
+            forecasts[k].revYoy = 12;
+            forecasts[k].gmPct = Number(base.gmPct.toFixed(1));
+            forecasts[k].omPct = Number(base.omPct.toFixed(1));
+          } else if (btn.dataset.scenario === 'bull') {
+            forecasts[k].revYoy = 25;
+            forecasts[k].gmPct = Number((base.gmPct + 1.5).toFixed(1));
+            forecasts[k].omPct = Number((base.omPct + 2.0).toFixed(1));
+          }
+          saveState();
+          syncPanelUI();
+          renderTable();
+          showToast(`已套用「${btn.textContent}」`);
+        });
+      });
+    }
+
+    async function loadStockData(stockId) {
+      currentStockId = String(stockId);
+      const found = stockList.find(s => s.id === currentStockId) || FALLBACK_STOCKS[0];
+      currentStockName = found.name || currentStockId;
+      document.getElementById('modelTitle').textContent = `${currentStockId} ${currentStockName}｜損益表預估模型`;
+      const _backBtn = document.getElementById('btnBackToMain');
+      if (_backBtn) _backBtn.href = `./index.html?stock=${encodeURIComponent(currentStockId)}`;
+
+      try {
+        const res = await fetch(`./data/${currentStockId}.json`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+        const ok = parseRepoFinancials(json);
+        if (!ok) throw new Error('Unrecognized JSON schema');
+        dataBadge.textContent = 'Repo 實時數據';
+        dataBadge.className = 'badge live';
+      } catch (err) {
+        buildSampleData(FALLBACK_STOCKS.find(s => s.id === currentStockId) || FALLBACK_STOCKS[0]);
+        dataBadge.textContent = '離線範例模式';
+        dataBadge.className = 'badge demo';
+      }
+
+      syncPanelUI();
+      renderTable();
     }
 
     function exportCSV() {
-      const { stock } = computeModel(currentStock);
-      const tbl = document.querySelector("#isTableContainer table");
+      const table = document.getElementById('isTable');
       const lines = [];
-      tbl.querySelectorAll("tr").forEach(tr => {
-        const row = [];
-        tr.querySelectorAll("th, td").forEach(cell => {
-          const inp = cell.querySelector("input");
-          const val = inp ? inp.value : cell.textContent.trim();
-          row.push(`"${String(val).replace(/"/g, '""')}"`);
+      table.querySelectorAll('tr').forEach(tr => {
+        const cells = [];
+        tr.querySelectorAll('th, td').forEach(td => {
+          const inp = td.querySelector('input');
+          const txt = (inp ? inp.value : td.textContent).trim().replace(/"/g, '""');
+          cells.push(`"${txt}"`);
         });
-        lines.push(row.join(","));
+        lines.push(cells.join(','));
       });
-      const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
-      const a = document.createElement("a");
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `${currentStock}_${stock.name}_損益表預估.csv`;
+      a.download = `${currentStockId}_is_model.csv`;
       a.click();
-      showToast("已匯出 Excel / CSV 檔案");
+      URL.revokeObjectURL(a.href);
     }
 
     function exportWord() {
-      const { stock } = computeModel(currentStock);
-      const tblClone = document.querySelector("#isTableContainer table").cloneNode(true);
-      tblClone.style.cssText = "border-collapse:collapse;width:100%;font-size:7.5pt;font-family:'Microsoft JhengHei',Arial,sans-serif;border:1px solid #1B365D;";
-      tblClone.querySelectorAll("th, td").forEach(cell => {
-        const inp = cell.querySelector("input");
-        if (inp) cell.textContent = inp.value;
-        cell.style.border = "0.5pt solid #CBD5E1";
-        cell.style.padding = "2px 4px";
-        if (cell.tagName === "TH") {
-          if (cell.classList.contains("th-item")) {
-            cell.style.background = "#1B365D";
-          } else if (cell.classList.contains("th-annual")) {
-            cell.style.background = "#24476E";
-          } else {
-            cell.style.background = "#335C67";
-          }
-          cell.style.color = "#FFFFFF";
-        } else if (cell.classList.contains("col-annual-hist")) {
-          cell.style.background = "#E2E8F0";
-        } else if (cell.classList.contains("col-annual-est")) {
-          cell.style.background = "#EBF5FB";
-        } else if (cell.classList.contains("cell-yellow")) {
-          cell.style.background = "#FFF9DB";
-        } else {
-          cell.style.background = "#FFFFFF";
-        }
-        cell.style.textAlign = cell.classList.contains("col-label") ? "left" : "right";
-        if (cell.classList.contains("num-neg")) cell.style.color = "#B91C1C";
-      });
-
-      const now = new Date();
-      const yyyymmdd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
-      const docHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
-        <head><meta charset="utf-8" /><title>${currentStock}_${stock.name}_損益表預估</title>
-        <style>@page { size: A4 landscape; margin: 1cm; } body { font-family: 'Microsoft JhengHei', sans-serif; }</style></head>
-        <body>
-          <h2 style="color:#1B365D;margin:0 0 4pt;">${currentStock} ${stock.name} — 簡明損益表預估模型</h2>
-          <p style="font-size:8.5pt;color:#475569;margin:0 0 8pt;">報告日期：${yyyymmdd} ｜ 單位：新台幣千元（每股盈餘為元）</p>
-          ${tblClone.outerHTML}
-        </body></html>`;
-
-      const blob = new Blob(["\uFEFF" + docHtml], { type: "application/msword;charset=utf-8;" });
-      const a = document.createElement("a");
+      const tableHtml = document.getElementById('isTable').outerHTML;
+      const html = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">
+        <head><meta charset="utf-8"><style>
+          @page { size: landscape; margin: 1.2cm; }
+          body { font-family: "Microsoft JhengHei", sans-serif; }
+          table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+          th, td { border: 1px solid #cbd5e1; padding: 4px 5px; text-align: right; }
+          th.th-item { background: #1B365D; color: #fff; text-align: left; }
+          th.th-annual { background: #24476E; color: #fff; }
+          th.th-quarter { background: #335C67; color: #fff; }
+          td.item-name { text-align: left; }
+        </style></head>
+        <body><h2>${currentStockId} ${currentStockName} 損益表預估模型</h2>${tableHtml}</body></html>`;
+      const blob = new Blob(['\uFEFF' + html], { type: 'application/msword' });
+      const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `${yyyymmdd}_${currentStock}${stock.name}_損益表預估.doc`;
+      a.download = `${currentStockId}_is_model.doc`;
       a.click();
-      showToast("已匯出 Word (.doc) 報告");
+      URL.revokeObjectURL(a.href);
     }
 
-    document.getElementById("stockSelect").addEventListener("change", e => {
-      currentStock = e.target.value;
-      syncPanelControls();
-      renderTable();
+    async function init() {
+      updateDeadlineBanner();
+      bindPanelInputs();
+
+      const urlStock = new URLSearchParams(window.location.search).get('stock');
+      try {
+        const res = await fetch('./data/manifest.json', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const manifest = await res.json();
+        const parsed = normalizeManifest(manifest);
+        stockList = parsed.length ? parsed : FALLBACK_STOCKS;
+      } catch (e) {
+        stockList = FALLBACK_STOCKS;
+      }
+
+      stockSelect.innerHTML = stockList
+        .map(s => `<option value="${s.id}">${s.id} ${s.name !== s.id ? s.name : ''}</option>`)
+        .join('');
+
+      const initialId = (urlStock && stockList.some(s => s.id === urlStock))
+        ? urlStock
+        : stockList[0].id;
+      stockSelect.value = initialId;
+      await loadStockData(initialId);
+
+      stockSelect.addEventListener('change', async (e) => {
+        const newId = String(e.target.value || '');
+        await loadStockData(newId);
+        if (!isSyncingFromParent && window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'SYNC_STOCK', stockId: newId }, '*');
+        }
+      });
+
+      document.getElementById('btnReset').addEventListener('click', () => {
+        localStorage.removeItem(storageKey());
+        loadStockData(currentStockId);
+        showToast('已重設為預設假設');
+      });
+      document.getElementById('btnExportCsv').addEventListener('click', exportCSV);
+      document.getElementById('btnExportDoc').addEventListener('click', exportWord);
+
+      const backBtn = document.getElementById('btnBackToMain');
+      if (backBtn && window.self === window.top) {
+        backBtn.style.display = 'inline-flex';
+        backBtn.href = `./index.html?stock=${encodeURIComponent(currentStockId)}`;
+      }
+    }
+
+    // 監聽來自外層 index.html 的雙向切換通知與展望覆寫
+    window.addEventListener('message', (event) => {
+      if (!event.data) return;
+      if (event.data.type === 'APPLY_GUIDANCE' && event.data.payload) {
+        const p = event.data.payload;
+        let updatedCount = 0;
+        FORECAST_KEYS.forEach(k => {
+          if (forecasts[k] && !forecasts[k].locked) {
+            ['revYoy', 'gmPct', 'omPct', 'nonOp', 'taxPct'].forEach(field => {
+              if (p[field] !== undefined && p[field] !== null && !Number.isNaN(Number(p[field]))) {
+                forecasts[k][field] = Number(p[field]);
+              }
+            });
+            updatedCount++;
+          }
+        });
+        saveState();
+        syncPanelUI();
+        renderTable();
+        showToast(`已依展望覆寫 ${updatedCount} 個未鎖定季度，可再手動微調`);
+        return;
+      }
+      if (event.data.type !== 'SYNC_STOCK') return;
+      const newStockId = String(event.data.stockId || '');
+      if (!newStockId || !stockSelect) return;
+      if (stockSelect.value !== newStockId) {
+        const exists = Array.from(stockSelect.options).some(opt => opt.value === newStockId);
+        if (!exists) {
+          const opt = document.createElement('option');
+          opt.value = newStockId;
+          opt.textContent = newStockId;
+          stockSelect.appendChild(opt);
+          stockList.push({ id: newStockId, name: newStockId });
+        }
+        isSyncingFromParent = true;
+        stockSelect.value = newStockId;
+        stockSelect.dispatchEvent(new Event('change'));
+        setTimeout(() => { isSyncingFromParent = false; }, 100);
+      }
     });
 
-    loadState();
-    updateDeadlineCountdown();
-    syncPanelControls();
-    renderTable();
+    init();
   </script>
 </body>
 </html>

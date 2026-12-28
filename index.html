@@ -422,20 +422,29 @@
       </div>
     </div>
 
-    <!-- Tab 2: Quarterly & Annual Income Statement -->
+    <!-- Tab 2: Quarterly & Annual Income Statement (嵌入 is_model.html) -->
     <div id="income_stmt" class="tab-panel">
-      <div class="card">
-        <h3>
-          <span>損益表 (單位：新台幣千元，EPS 為元)</span>
-          <span class="badge badge-auto">AUTO</span>
+      <div class="card" style="padding:10px;">
+        <h3 style="margin-bottom:8px;">
+          <span>季度 / 年度損益表 — 互動式預估模型 (單位：新台幣千元，EPS 為元)</span>
+          <a id="openIsModelFull" href="./is_model.html"
+             class="btn btn-secondary" style="text-decoration:none;font-size:0.78rem;padding:4px 10px;">
+            ↗ 全螢幕開啟損益模型
+          </a>
         </h3>
-        <div class="fs-switch">
-          <button class="fs-pill-btn active" id="btnISQuarterly" onclick="switchISMode('quarterly')">季度損益表 (近 8 季)</button>
-          <button class="fs-pill-btn" id="btnISAnnual" onclick="switchISMode('annual')">年度損益表 (近 4 年)</button>
-          <input id="isSearch" oninput="renderIncomeTables()" placeholder="搜尋科目（例如：營業收入、毛利、EPS）" style="padding:5px 10px;border:1px solid var(--border);border-radius:6px;font-size:0.84rem;min-width:220px;margin-left:auto;" />
+        <div style="width:100%;height:calc(100vh - 120px);min-height:1120px;border:none;border-radius:8px;overflow:visible;background:#F8FAFC;">
+          <iframe
+            id="isModelFrame"
+            src="./is_model.html"
+            title="年度／季度損益表預估模型"
+            style="width:100%;height:100%;border:none;display:block;"
+            loading="lazy">
+          </iframe>
         </div>
-        <div id="isQuarterlyWrap" class="table-wrap"></div>
-        <div id="isAnnualWrap" class="table-wrap" style="display:none;"></div>
+        <!-- 保留隱藏容器避免既有 JS 報錯 -->
+        <div id="isQuarterlyWrap" style="display:none;"></div>
+        <div id="isAnnualWrap" style="display:none;"></div>
+        <input id="isSearch" type="hidden" value="" />
       </div>
     </div>
 
@@ -502,6 +511,7 @@
               </label>
               <button type="button" class="btn btn-save" style="padding:4px 10px;font-size:0.78rem;" onclick="saveOverrides()">儲存本次覆寫</button>
               <button type="button" class="btn btn-secondary" style="padding:4px 10px;font-size:0.78rem;" onclick="clearOverrides()">清除覆寫記錄</button>
+              <button type="button" class="btn btn-primary" style="padding:4px 10px;font-size:0.78rem;" onclick="parseAndApplyGuidance()">解析展望並覆寫損益表</button>
               <button type="button" class="btn btn-copy-prompt" style="padding:4px 10px;font-size:0.78rem;margin-left:auto;" onclick="copyAIPrompt()">複製 AI 分析提示詞</button>
             </div>
             <textarea id="ov_notes" rows="5" placeholder="輸入或貼上法說會重點、產業動態、管理層展望等文字..."></textarea>
@@ -1020,7 +1030,6 @@ ${notesRaw}
         return `<p style="font-size:9pt;color:#64748B;margin:4pt 0;">（尚無季度或年度損益表資料，請先執行 fetch_dream_report 更新 JSON）</p>`;
       }
 
-      // 左側：過去 2 個年度（淺灰底 #CCCCCC），右側：過去 6 個季度（白底），共 8 欄
       const aPeriodsAll = aMat.periods || [];
       const aStart = Math.max(0, aPeriodsAll.length - 2);
       const aCols = [];
@@ -1245,7 +1254,6 @@ ${notesRaw}
         upsideStr = `${upPct >= 0 ? "+" : ""}${upPct.toFixed(1)}%`;
       }
 
-      // 暫時將 dashboard 移到畫面外展開，確保 5 張圖表 canvas 具備真實寬高並擷取 PNG
       const restoreDash = ensureDashboardChartsRendered();
       const chartSpecs = [
         { key: "priceVol", id: "priceVolChart", cid: "chart_price_vol.png", title: "1. 股價走勢與交易量（收盤價 元 / 成交量 張）", width: 690 },
@@ -1379,7 +1387,6 @@ ${notesRaw}
 </body>
 </html>`;
 
-      // 使用 MHTML (multipart/related) 格式封裝 Word 檔，確保 Microsoft Word 穩定內嵌顯示所有 PNG 圖表
       const boundary = "----=_NextPart_DREAM_REPORT_V18";
       const wrapBase64 = (b64) => (b64.match(/.{1,76}/g) || []).join("\r\n");
       let mhtml =
@@ -1411,10 +1418,14 @@ ${notesRaw}
 
     function switchISMode(mode) {
       currentISMode = mode;
-      document.getElementById("btnISQuarterly").classList.toggle("active", mode === "quarterly");
-      document.getElementById("btnISAnnual").classList.toggle("active", mode === "annual");
-      document.getElementById("isQuarterlyWrap").style.display = mode === "quarterly" ? "block" : "none";
-      document.getElementById("isAnnualWrap").style.display = mode === "annual" ? "block" : "none";
+      const bq = document.getElementById("btnISQuarterly");
+      const ba = document.getElementById("btnISAnnual");
+      if (bq) bq.classList.toggle("active", mode === "quarterly");
+      if (ba) ba.classList.toggle("active", mode === "annual");
+      const wq = document.getElementById("isQuarterlyWrap");
+      const wa = document.getElementById("isAnnualWrap");
+      if (wq) wq.style.display = mode === "quarterly" ? "block" : "none";
+      if (wa) wa.style.display = mode === "annual" ? "block" : "none";
     }
 
     function dedupeStatementRows(rawRows) {
@@ -1437,7 +1448,6 @@ ${notesRaw}
           order.push(normName);
         } else {
           const existing = mergedMap.get(normName);
-          // 優先保留非 _per（金額）欄位；若同一期間原值為空則補上
           if (existing.isPer && !isPer) {
             existing.type = typeStr;
             existing.isPer = false;
@@ -1457,6 +1467,7 @@ ${notesRaw}
 
     function renderMatrixTable(containerId, matrix, searchText, fallbackHint) {
       const wrap = document.getElementById(containerId);
+      if (!wrap) return;
       if (!matrix || !matrix.periods || matrix.periods.length === 0 || !matrix.rows || matrix.rows.length === 0) {
         wrap.innerHTML = `<div class="empty-hint">${fallbackHint || "尚無財報明細資料，請使用 fetch_dream_report-v8.py 更新 data/*.json。"}</div>`;
         return;
@@ -1482,7 +1493,8 @@ ${notesRaw}
     }
 
     function renderIncomeTables() {
-      const kw = document.getElementById("isSearch").value;
+      const kwEl = document.getElementById("isSearch");
+      const kw = kwEl ? kwEl.value : "";
       const fs = currentReport.financial_statements || {};
       renderMatrixTable("isQuarterlyWrap", fs.income_quarterly, kw, "尚無季度損益表資料，請以 fetch_dream_report-v8.py 重新抓取。");
       renderMatrixTable("isAnnualWrap", fs.income_annual, kw, "尚無年度損益表資料，請以 fetch_dream_report-v8.py 重新抓取。");
@@ -1511,7 +1523,8 @@ ${notesRaw}
         (manifest.stocks || []).forEach(s => { nameMap[s.stock_id] = s.company_name || ""; });
         sel.innerHTML = DEFAULT_STOCKS.map(id => `<option value="${id}">${id} ${nameMap[id] || ""}</option>`).join("");
         logMsg(`成功讀取 manifest.json（已收錄 ${manifest.stocks?.length || 0} 檔）。`);
-        const firstReady = (manifest.stocks && manifest.stocks.length > 0) ? manifest.stocks[0].stock_id : DEFAULT_STOCKS[0];
+        const urlStock = new URLSearchParams(window.location.search).get("stock");
+        const firstReady = urlStock || ((manifest.stocks && manifest.stocks.length > 0) ? manifest.stocks[0].stock_id : DEFAULT_STOCKS[0]);
         await loadStockData(firstReady);
       } catch (e) {
         logMsg(`尚未讀取到 ./data/manifest.json (${e.message})。請於 GitHub Actions 執行 fetch_dream_report-v8.py。`);
@@ -1538,6 +1551,7 @@ ${notesRaw}
       }
       loadOverridesToForm(currentReport.stock_id);
       renderAll();
+      syncStockToIsModel(stockId);
     }
 
     function renderCachePills() {
@@ -1560,7 +1574,6 @@ ${notesRaw}
     function destroyChart(id) { if (charts[id]) charts[id].destroy(); }
 
     function renderCharts() {
-      // 1. 股價走勢與交易量 (收盤價折線 order: 1 在長條圖 order: 2 前面)
       destroyChart("priceVol");
       const pv = currentReport.price_volume_history || [];
       charts.priceVol = new Chart(document.getElementById("priceVolChart"), {
@@ -1604,7 +1617,6 @@ ${notesRaw}
         },
       });
 
-      // 2. 季度毛利率 / 營益率 / 淨利率 (%)
       destroyChart("profitability");
       const prof = currentReport.profitability_trend || [];
       charts.profitability = new Chart(document.getElementById("profitabilityChart"), {
@@ -1626,7 +1638,6 @@ ${notesRaw}
         },
       });
 
-      // 3. 季度 ROE 與 ROA 走勢 (單季 %)
       destroyChart("roeRoa");
       const rr = currentReport.roe_roa_trend || [];
       charts.roeRoa = new Chart(document.getElementById("roeRoaChart"), {
@@ -1647,7 +1658,6 @@ ${notesRaw}
         },
       });
 
-      // 4. 存貨 (千元) 與存貨週轉天數 (天) — 折線 order: 1 在長條圖 order: 2 前面
       destroyChart("inventory");
       const inv = currentReport.inventory_trend || [];
       charts.inventory = new Chart(document.getElementById("inventoryChart"), {
@@ -1688,7 +1698,6 @@ ${notesRaw}
         },
       });
 
-      // 近 12 個月營收與 YoY (%) — YoY 折線 order: 1 在長條圖 order: 2 前面
       destroyChart("revenue");
       const rv = currentReport.revenue_12m || [];
       charts.revenue = new Chart(document.getElementById("revenueChart"), {
@@ -1827,6 +1836,146 @@ ${notesRaw}
       a.click();
     }
 
+    // --- index.html 與 is_model.html 雙向個股連動 ---
+    const isModelFrame = document.getElementById("isModelFrame");
+    const openIsModelFull = document.getElementById("openIsModelFull");
+    let isSyncingFromIframe = false;
+
+    // --- 法說會展望解析與覆寫至 is_model.html ---
+    function extractPctFromText(text, patterns) {
+      for (const re of patterns) {
+        const m = text.match(re);
+        if (m) {
+          const v1 = parseFloat(m[1]);
+          const v2 = m[2] ? parseFloat(m[2]) : NaN;
+          if (!Number.isNaN(v1) && !Number.isNaN(v2)) return Number(((v1 + v2) / 2).toFixed(1));
+          if (!Number.isNaN(v1)) return Number(v1.toFixed(1));
+        }
+      }
+      return null;
+    }
+
+    function parseGuidanceFromText(notesText, aiText) {
+      const result = {};
+      // 優先從 AI 回覆中的 ```json ... ``` 區塊解析結構化參數 (方案 B)
+      if (aiText) {
+        const jsonMatch = aiText.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/i);
+        if (jsonMatch) {
+          try {
+            const parsed = JSON.parse(jsonMatch[1]);
+            ['revYoy', 'gmPct', 'omPct', 'nonOp', 'taxPct'].forEach(k => {
+              if (parsed[k] !== undefined && parsed[k] !== null && !Number.isNaN(Number(parsed[k]))) {
+                result[k] = Number(parsed[k]);
+              }
+            });
+          } catch (e) {}
+        }
+      }
+      // 接著用關鍵字正規表達式從逐字稿/備註補充 (方案 A)
+      const combined = String(notesText || "");
+      if (result.gmPct === undefined) {
+        const gm = extractPctFromText(combined, [
+          /(?:毛利率|GM)[^0-9\n-]{0,12}(-?\d+(?:\.\d+)?)\s*(?:%|％)?\s*(?:~|～|-|至|到)\s*(-?\d+(?:\.\d+)?)\s*(?:%|％)/i,
+          /(?:毛利率|GM)[^0-9\n-]{0,12}(-?\d+(?:\.\d+)?)\s*(?:%|％)/i
+        ]);
+        if (gm !== null) result.gmPct = gm;
+      }
+      if (result.omPct === undefined) {
+        const om = extractPctFromText(combined, [
+          /(?:營益率|營業利益率|OPM)[^0-9\n-]{0,12}(-?\d+(?:\.\d+)?)\s*(?:%|％)?\s*(?:~|～|-|至|到)\s*(-?\d+(?:\.\d+)?)\s*(?:%|％)/i,
+          /(?:營益率|營業利益率|OPM)[^0-9\n-]{0,12}(-?\d+(?:\.\d+)?)\s*(?:%|％)/i
+        ]);
+        if (om !== null) result.omPct = om;
+      }
+      if (result.revYoy === undefined) {
+        const yoy = extractPctFromText(combined, [
+          /(?:營收|年增|YoY)[^0-9\n-]{0,14}(?:成長|年增|YoY|約|上看|達|增)?[^0-9\n-]{0,6}(-?\d+(?:\.\d+)?)\s*(?:%|％)?\s*(?:~|～|-|至|到)\s*(-?\d+(?:\.\d+)?)\s*(?:%|％)/i,
+          /(?:營收成長|營收年增|YoY)[^0-9\n-]{0,10}(-?\d+(?:\.\d+)?)\s*(?:%|％)/i
+        ]);
+        if (yoy !== null) result.revYoy = yoy;
+      }
+      if (result.taxPct === undefined) {
+        const tax = extractPctFromText(combined, [
+          /(?:實質稅率|所得稅率|稅率)[^0-9\n-]{0,12}(-?\d+(?:\.\d+)?)\s*(?:%|％)?\s*(?:~|～|-|至|到)\s*(-?\d+(?:\.\d+)?)\s*(?:%|％)/i,
+          /(?:實質稅率|所得稅率|稅率)[^0-9\n-]{0,12}(-?\d+(?:\.\d+)?)\s*(?:%|％)/i
+        ]);
+        if (tax !== null) result.taxPct = tax;
+      }
+      return result;
+    }
+
+    function applyGuidanceToLocalStorage(stockId, payload) {
+      const key = `is_model_v4_${stockId}`;
+      try {
+        const raw = localStorage.getItem(key);
+        const state = raw ? JSON.parse(raw) : { forecasts: {}, activeIdx: 0 };
+        if (state.forecasts && typeof state.forecasts === 'object') {
+          Object.keys(state.forecasts).forEach(q => {
+            if (!state.forecasts[q].locked) {
+              Object.keys(payload).forEach(k => {
+                state.forecasts[q][k] = payload[k];
+              });
+            }
+          });
+          localStorage.setItem(key, JSON.stringify(state));
+        }
+      } catch (e) {}
+    }
+
+    function parseAndApplyGuidance() {
+      const sid = currentReport.stock_id;
+      const notes = (document.getElementById("ov_notes").value || "").trim();
+      const aiSum = (document.getElementById("ov_ai_summary").value || "").trim();
+      const payload = parseGuidanceFromText(notes, aiSum);
+      const keys = Object.keys(payload);
+      if (keys.length === 0) {
+        showToast("未偵測到明確的展望百分比數字，請確認文字內容或貼上 AI JSON 區塊");
+        logMsg(`展望解析：${sid} 未偵測到可套用的數字。`);
+        return;
+      }
+      applyGuidanceToLocalStorage(sid, payload);
+      if (isModelFrame && isModelFrame.contentWindow) {
+        isModelFrame.contentWindow.postMessage(
+          { type: "APPLY_GUIDANCE", stockId: String(sid), payload },
+          "*"
+        );
+      }
+      const labelMap = { revYoy: "營收YoY", gmPct: "毛利率", omPct: "營益率", taxPct: "稅率", nonOp: "業外" };
+      const desc = keys.map(k => `${labelMap[k] || k} ${payload[k]}${k === 'nonOp' ? '' : '%'}`).join("、");
+      showToast(`已覆寫未鎖定季度：${desc}`);
+      logMsg(`已解析並覆寫 ${sid} 損益表預估（${desc}）。之後可至「季度 / 年度損益表」分頁手動微調。`);
+    }
+
+    function syncStockToIsModel(stockId) {
+      if (!stockId) return;
+      if (openIsModelFull) {
+        openIsModelFull.href = `./is_model.html?stock=${encodeURIComponent(stockId)}`;
+      }
+      if (!isModelFrame || !isModelFrame.contentWindow || isSyncingFromIframe) return;
+      isModelFrame.contentWindow.postMessage(
+        { type: "SYNC_STOCK", stockId: String(stockId) },
+        "*"
+      );
+    }
+
+    if (isModelFrame) {
+      isModelFrame.addEventListener("load", () => {
+        if (currentReport && currentReport.stock_id) {
+          syncStockToIsModel(currentReport.stock_id);
+        }
+      });
+    }
+
+    window.addEventListener("message", (event) => {
+      if (!event.data || event.data.type !== "SYNC_STOCK") return;
+      const newStockId = String(event.data.stockId || "");
+      if (!newStockId || (currentReport && currentReport.stock_id === newStockId)) return;
+      isSyncingFromIframe = true;
+      loadStockData(newStockId).finally(() => {
+        setTimeout(() => { isSyncingFromIframe = false; }, 100);
+      });
+    });
+
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -1839,5 +1988,6 @@ ${notesRaw}
     document.getElementById("stockSelect").addEventListener("change", e => loadStockData(e.target.value));
     loadManifest();
   </script>
+  <div id="aiToast" class="ai-toast"></div>
 </body>
 </html>
