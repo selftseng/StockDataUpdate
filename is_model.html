@@ -1140,15 +1140,44 @@
       bindPanelInputs();
 
       const urlStock = new URLSearchParams(window.location.search).get('stock');
+      let industryMapMeta = {};
+      try {
+        const imapRes = await fetch('./data/industry_map.json', { cache: 'no-store' });
+        if (imapRes.ok) {
+          const imap = await imapRes.json();
+          if (Array.isArray(imap)) {
+            imap.forEach(item => {
+              const sid = String(item.id || '').trim();
+              if (sid) {
+                industryMapMeta[sid] = {
+                  id: sid,
+                  name: String(item.name || sid),
+                  group: String(item.group || ''),
+                  sector: String(item.sector || '')
+                };
+              }
+            });
+          }
+        }
+      } catch (e) {}
+
       try {
         const res = await fetch('./data/manifest.json', { cache: 'no-store' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const manifest = await res.json();
         const parsed = normalizeManifest(manifest);
-        stockList = parsed.length ? parsed : FALLBACK_STOCKS;
+        const merged = new Map();
+        Object.values(industryMapMeta).forEach(x => merged.set(x.id, { ...x }));
+        parsed.forEach(x => {
+          const prev = merged.get(x.id) || { id: x.id, name: x.name, group: '', sector: '' };
+          merged.set(x.id, { ...prev, name: x.name || prev.name });
+        });
+        stockList = merged.size ? Array.from(merged.values()) : FALLBACK_STOCKS;
       } catch (e) {
-        stockList = FALLBACK_STOCKS;
+        const imapVals = Object.values(industryMapMeta);
+        stockList = imapVals.length ? imapVals : FALLBACK_STOCKS;
       }
+      window.__industryMapMeta = industryMapMeta;
 
       stockSelect.innerHTML = stockList
         .map(s => `<option value="${s.id}">${s.id} ${s.name !== s.id ? s.name : ''}</option>`)
@@ -1164,7 +1193,16 @@
         const newId = String(e.target.value || '');
         await loadStockData(newId);
         if (!isSyncingFromParent && window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'SYNC_STOCK', stockId: newId }, '*');
+          const meta = (window.__industryMapMeta && window.__industryMapMeta[newId]) ||
+            stockList.find(s => s.id === newId) || {};
+          window.parent.postMessage({
+            type: 'SYNC_STOCK',
+            stockId: newId,
+            source: 'is_model',
+            group: meta.group || '',
+            sector: meta.sector || '',
+            name: meta.name || ''
+          }, '*');
         }
       });
 
@@ -1208,19 +1246,34 @@
       if (event.data.type !== 'SYNC_STOCK') return;
       const newStockId = String(event.data.stockId || '');
       if (!newStockId || !stockSelect) return;
+      const exists = Array.from(stockSelect.options).some(opt => opt.value === newStockId);
+      if (!exists) {
+        const opt = document.createElement('option');
+        const labelName = event.data.name ? `${newStockId} ${event.data.name}` : newStockId;
+        opt.value = newStockId;
+        opt.textContent = labelName;
+        stockSelect.appendChild(opt);
+        stockList.push({
+          id: newStockId,
+          name: event.data.name || newStockId,
+          group: event.data.group || '',
+          sector: event.data.sector || ''
+        });
+      }
+      if (window.__industryMapMeta && (event.data.group || event.data.sector)) {
+        const prev = window.__industryMapMeta[newStockId] || { id: newStockId, name: event.data.name || newStockId };
+        window.__industryMapMeta[newStockId] = {
+          ...prev,
+          group: event.data.group || prev.group || '',
+          sector: event.data.sector || prev.sector || ''
+        };
+      }
       if (stockSelect.value !== newStockId) {
-        const exists = Array.from(stockSelect.options).some(opt => opt.value === newStockId);
-        if (!exists) {
-          const opt = document.createElement('option');
-          opt.value = newStockId;
-          opt.textContent = newStockId;
-          stockSelect.appendChild(opt);
-          stockList.push({ id: newStockId, name: newStockId });
-        }
         isSyncingFromParent = true;
         stockSelect.value = newStockId;
-        stockSelect.dispatchEvent(new Event('change'));
-        setTimeout(() => { isSyncingFromParent = false; }, 100);
+        loadStockData(newStockId).finally(() => {
+          setTimeout(() => { isSyncingFromParent = false; }, 120);
+        });
       }
     });
 

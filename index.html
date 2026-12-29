@@ -2027,8 +2027,16 @@ ${notesRaw}
         openIsModelFull.href = `./is_model.html?stock=${encodeURIComponent(stockId)}`;
       }
       if (!isModelFrame || !isModelFrame.contentWindow || isSyncingFromIframe) return;
+      const rec = industryMap.find(x => x.id === String(stockId)) || {};
       isModelFrame.contentWindow.postMessage(
-        { type: "SYNC_STOCK", stockId: String(stockId) },
+        {
+          type: "SYNC_STOCK",
+          stockId: String(stockId),
+          source: "index",
+          group: rec.group || "",
+          sector: rec.sector || "",
+          name: rec.name || (currentReport?.auto_metrics?.company_name || "")
+        },
         "*"
       );
     }
@@ -2041,13 +2049,48 @@ ${notesRaw}
       });
     }
 
+    function syncThreeTierSelectorsForStock(stockId, preferredGroup, preferredSector) {
+      const sid = String(stockId || "").trim();
+      if (!sid) return;
+      const gSel = document.getElementById("groupSelect");
+      const sSel = document.getElementById("sectorSelect");
+      const stSel = document.getElementById("stockSelect");
+      const matches = industryMap.filter(x => x.id === sid);
+      const rec = matches[0] || null;
+      const targetGroup = preferredGroup || (rec ? rec.group : "");
+      const targetSector = preferredSector || (rec ? rec.sector : "");
+
+      if (gSel && targetGroup && Array.from(gSel.options).some(o => o.value === targetGroup)) {
+        gSel.value = targetGroup;
+        populateSectorSelect(targetGroup);
+      } else if (gSel) {
+        gSel.value = "全部大類";
+        populateSectorSelect("全部大類");
+      }
+
+      const activeGroup = gSel ? gSel.value : "全部大類";
+      if (sSel && targetSector && Array.from(sSel.options).some(o => o.value === targetSector)) {
+        sSel.value = targetSector;
+      } else if (sSel) {
+        sSel.value = "全部細產業";
+      }
+
+      const activeSector = sSel ? sSel.value : "全部細產業";
+      populateStockSelect(activeGroup, activeSector, sid);
+      if (stSel && Array.from(stSel.options).some(o => o.value === sid)) {
+        stSel.value = sid;
+      }
+    }
+
     window.addEventListener("message", (event) => {
       if (!event.data || event.data.type !== "SYNC_STOCK") return;
       const newStockId = String(event.data.stockId || "");
-      if (!newStockId || (currentReport && currentReport.stock_id === newStockId)) return;
+      if (!newStockId) return;
+      syncThreeTierSelectorsForStock(newStockId, event.data.group, event.data.sector);
+      if (currentReport && currentReport.stock_id === newStockId) return;
       isSyncingFromIframe = true;
       loadStockData(newStockId).finally(() => {
-        setTimeout(() => { isSyncingFromIframe = false; }, 100);
+        setTimeout(() => { isSyncingFromIframe = false; }, 120);
       });
     });
 
