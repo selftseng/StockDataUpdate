@@ -1,0 +1,70 @@
+﻿name: Backfill Stock Historical Data
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: "回填階段 (all / ai_core / electronics / non_ai)"
+        required: true
+        default: "ai_core"
+      offset:
+        description: "起始位移 (offset)"
+        required: true
+        default: "0"
+      limit:
+        description: "本批上限 (limit)"
+        required: true
+        default: "60"
+      only_pending:
+        description: "僅回填 pending (1/0)"
+        required: true
+        default: "1"
+      sleep_sec:
+        description: "請求間隔秒數"
+        required: true
+        default: "1.5"
+
+permissions:
+  contents: write
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install requests
+
+      - name: Run phased backfill (v9 env vars)
+        env:
+          FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
+          BATCH_PHASE: ${{ inputs.phase }}
+          BATCH_OFFSET: ${{ inputs.offset }}
+          BATCH_LIMIT: ${{ inputs.limit }}
+          ONLY_PENDING: ${{ inputs.only_pending }}
+          FINMIND_SLEEP_SEC: ${{ inputs.sleep_sec }}
+        run: python fetch_dream_report-v9.py
+
+      - name: Commit updated data and manifest
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/manifest.json data/*.json
+          if git diff --staged --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "chore(data): backfill ${{ inputs.phase }} (offset=${{ inputs.offset }}, limit=${{ inputs.limit }})"
+            git pull --rebase origin main
+            git push origin main
+          fi
