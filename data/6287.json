@@ -1,46 +1,1568 @@
 {
   "stock_id": "6287",
-  "updated_at": null,
-  "source_mode": "placeholder_pending_backfill",
-  "meta": {
-    "company_name": "元隆",
-    "group": "AI相關",
-    "sector": "AI晶片製造"
+  "updated_at": "2026-12-29 11:46:48",
+  "source_mode": "finmind_incremental_v9",
+  "cache_meta": {
+    "last_price_date": "",
+    "last_per_date": "",
+    "last_sh_date": "",
+    "last_inst_date": "",
+    "last_margin_date": "",
+    "last_rev_period": "",
+    "last_fs_quarter": "2025-06-30"
   },
-  "cache_meta": {},
   "auto_metrics": {
-    "company_name": "元隆"
+    "company_name": "元隆",
+    "close_price": null,
+    "paid_in_capital_m": null,
+    "business_desc": "半導體業",
+    "auto_score": 2.5,
+    "pe": null,
+    "pb": null,
+    "dividend_yield": null,
+    "foreign_pct": null,
+    "margin_ratio": null,
+    "margin_balance_lots": null,
+    "inventory_days": 208.4,
+    "operating_margin": -40.16,
+    "net_margin": -52.13,
+    "latest_rev_yoy": null
   },
+  "price_volume_history": [],
+  "profitability_trend": [
+    {
+      "date": "2023-12-31",
+      "gross_margin": -29.71,
+      "operating_margin": -37.02,
+      "net_margin": -44.51
+    },
+    {
+      "date": "2024-03-31",
+      "gross_margin": -29.52,
+      "operating_margin": -37.75,
+      "net_margin": -43.73
+    },
+    {
+      "date": "2024-06-30",
+      "gross_margin": -27.6,
+      "operating_margin": -33.65,
+      "net_margin": -38.77
+    },
+    {
+      "date": "2024-09-30",
+      "gross_margin": -27.95,
+      "operating_margin": -35.2,
+      "net_margin": -42.7
+    },
+    {
+      "date": "2024-12-31",
+      "gross_margin": -57.59,
+      "operating_margin": -65.4,
+      "net_margin": -9.32
+    },
+    {
+      "date": "2025-03-31",
+      "gross_margin": -37.06,
+      "operating_margin": -41.58,
+      "net_margin": -48.02
+    },
+    {
+      "date": "2025-06-30",
+      "gross_margin": -35.92,
+      "operating_margin": -40.16,
+      "net_margin": -52.13
+    }
+  ],
+  "roe_roa_trend": [
+    {
+      "date": "2023-12-31",
+      "roe_pct": -45.8,
+      "roa_pct": -4.86
+    },
+    {
+      "date": "2024-03-31",
+      "roe_pct": -62.58,
+      "roa_pct": -3.98
+    },
+    {
+      "date": "2024-06-30",
+      "roe_pct": -256.11,
+      "roa_pct": -4.57
+    },
+    {
+      "date": "2024-09-30",
+      "roe_pct": -110.99,
+      "roa_pct": -3.73
+    },
+    {
+      "date": "2024-12-31",
+      "roe_pct": -28.97,
+      "roa_pct": -0.81
+    },
+    {
+      "date": "2025-03-31",
+      "roe_pct": 253.01,
+      "roa_pct": -5.21
+    },
+    {
+      "date": "2025-06-30",
+      "roe_pct": 75.49,
+      "roa_pct": -6.39
+    }
+  ],
+  "inventory_trend": [
+    {
+      "date": "2023-12-31",
+      "inventory_k": 869313.0,
+      "inventory_days": 245.9
+    },
+    {
+      "date": "2024-03-31",
+      "inventory_k": 960847.0,
+      "inventory_days": 310.1
+    },
+    {
+      "date": "2024-06-30",
+      "inventory_k": 954671.0,
+      "inventory_days": 235.6
+    },
+    {
+      "date": "2024-09-30",
+      "inventory_k": 1031406.0,
+      "inventory_days": 301.2
+    },
+    {
+      "date": "2024-12-31",
+      "inventory_k": 1021628.0,
+      "inventory_days": 248.4
+    },
+    {
+      "date": "2025-03-31",
+      "inventory_k": 991100.0,
+      "inventory_days": 242.7
+    },
+    {
+      "date": "2025-06-30",
+      "inventory_k": 920153.0,
+      "inventory_days": 208.4
+    }
+  ],
   "inst_summary_20d": {
     "foreign_net_lots": 0,
     "trust_net_lots": 0,
     "dealer_net_lots": 0
   },
-  "price_volume_history": [],
-  "profitability_trend": [],
-  "roe_roa_trend": [],
-  "inventory_trend": [],
+  "inst_daily_history": [],
   "revenue_12m": [],
-  "assets_trend": [],
-  "bs_latest": [],
+  "assets_trend": [
+    {
+      "date": "2024-03-31",
+      "total_assets_k": 2366554.0,
+      "total_liab_k": 2216107.0,
+      "inventory_k": 960847.0,
+      "cash_k": 81780.0
+    },
+    {
+      "date": "2024-06-30",
+      "total_assets_k": 2424295.0,
+      "total_liab_k": 2381040.0,
+      "inventory_k": 954671.0,
+      "cash_k": 93832.0
+    },
+    {
+      "date": "2024-09-30",
+      "total_assets_k": 2753858.0,
+      "total_liab_k": 2661194.0,
+      "inventory_k": 1031406.0,
+      "cash_k": 189830.0
+    },
+    {
+      "date": "2024-12-31",
+      "total_assets_k": 2714767.0,
+      "total_liab_k": 2639182.0,
+      "inventory_k": 1021628.0,
+      "cash_k": 253159.0
+    },
+    {
+      "date": "2025-03-31",
+      "total_assets_k": 2469453.0,
+      "total_liab_k": 2520345.0,
+      "inventory_k": 991100.0,
+      "cash_k": 54235.0
+    },
+    {
+      "date": "2025-06-30",
+      "total_assets_k": 2383028.0,
+      "total_liab_k": 2584899.0,
+      "inventory_k": 920153.0,
+      "cash_k": 56217.0
+    }
+  ],
+  "bs_latest": [
+    {
+      "name": "現金及約當現金",
+      "date": "2025-06-30",
+      "value_k": 56217.0
+    },
+    {
+      "name": "現金及約當現金",
+      "date": "2025-06-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "透過損益按公允價值衡量之金融資產－流動",
+      "date": "2025-06-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "透過損益按公允價值衡量之金融資產－流動",
+      "date": "2025-06-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "按攤銷後成本衡量之金融資產－非流動",
+      "date": "2025-06-30",
+      "value_k": 12000.0
+    },
+    {
+      "name": "按攤銷後成本衡量之金融資產－非流動",
+      "date": "2025-06-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "應收票據淨額",
+      "date": "2025-06-30",
+      "value_k": 2905.0
+    },
+    {
+      "name": "應收票據淨額",
+      "date": "2025-06-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "其他應收款淨額",
+      "date": "2025-06-30",
+      "value_k": 5355.0
+    },
+    {
+      "name": "其他應收款淨額",
+      "date": "2025-06-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "預付款項",
+      "date": "2025-06-30",
+      "value_k": 21268.0
+    },
+    {
+      "name": "預付款項",
+      "date": "2025-06-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "應收帳款淨額",
+      "date": "2025-06-30",
+      "value_k": 232510.0
+    },
+    {
+      "name": "應收帳款淨額",
+      "date": "2025-06-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "存貨",
+      "date": "2025-06-30",
+      "value_k": 920153.0
+    },
+    {
+      "name": "存貨",
+      "date": "2025-06-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "其他流動資產",
+      "date": "2025-06-30",
+      "value_k": 57915.0
+    },
+    {
+      "name": "其他流動資產",
+      "date": "2025-06-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "流動資產合計",
+      "date": "2025-06-30",
+      "value_k": 1296330.0
+    },
+    {
+      "name": "流動資產合計",
+      "date": "2025-06-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "不動產、廠房及設備",
+      "date": "2025-06-30",
+      "value_k": 607514.0
+    },
+    {
+      "name": "不動產、廠房及設備",
+      "date": "2025-06-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "使用權資產",
+      "date": "2025-06-30",
+      "value_k": 205157.0
+    },
+    {
+      "name": "使用權資產",
+      "date": "2025-06-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "無形資產",
+      "date": "2025-06-30",
+      "value_k": 22194.0
+    },
+    {
+      "name": "無形資產",
+      "date": "2025-06-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "遞延所得稅資產",
+      "date": "2025-06-30",
+      "value_k": 47162.0
+    },
+    {
+      "name": "遞延所得稅資產",
+      "date": "2025-06-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "其他非流動資產",
+      "date": "2025-06-30",
+      "value_k": 192671.0
+    },
+    {
+      "name": "其他非流動資產",
+      "date": "2025-06-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "非流動資產合計",
+      "date": "2025-06-30",
+      "value_k": 1086698.0
+    },
+    {
+      "name": "非流動資產合計",
+      "date": "2025-06-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "資產總額",
+      "date": "2025-06-30",
+      "value_k": 2383028.0
+    },
+    {
+      "name": "資產總額",
+      "date": "2025-06-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "短期借款",
+      "date": "2025-06-30",
+      "value_k": 2144000.0
+    },
+    {
+      "name": "短期借款",
+      "date": "2025-06-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "透過損益按公允價值衡量之金融負債－流動",
+      "date": "2025-06-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "透過損益按公允價值衡量之金融負債－流動",
+      "date": "2025-06-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "應付帳款",
+      "date": "2025-06-30",
+      "value_k": 69231.0
+    },
+    {
+      "name": "應付帳款",
+      "date": "2025-06-30",
+      "value_k": 0.0
+    }
+  ],
   "pe_pb_band": [],
-  "cf_summary": [],
+  "cf_summary": [
+    {
+      "date": "2024-03-31",
+      "ocf_k": -134561.0,
+      "icf_k": -77413.0,
+      "fcf_k": -211974.0
+    },
+    {
+      "date": "2024-06-30",
+      "ocf_k": -274431.0,
+      "icf_k": -104045.0,
+      "fcf_k": -378476.0
+    },
+    {
+      "date": "2024-09-30",
+      "ocf_k": -413931.0,
+      "icf_k": -135118.0,
+      "fcf_k": -549049.0
+    },
+    {
+      "date": "2024-12-31",
+      "ocf_k": -580317.0,
+      "icf_k": 69756.0,
+      "fcf_k": -510561.0
+    },
+    {
+      "date": "2025-03-31",
+      "ocf_k": -87681.0,
+      "icf_k": -25060.0,
+      "fcf_k": -112741.0
+    },
+    {
+      "date": "2025-06-30",
+      "ocf_k": -122099.0,
+      "icf_k": -59430.0,
+      "fcf_k": -181529.0
+    }
+  ],
   "financial_statements": {
     "income_quarterly": {
-      "periods": [],
-      "rows": []
+      "periods": [
+        "2023-12-31",
+        "2024-03-31",
+        "2024-06-30",
+        "2024-09-30",
+        "2024-12-31",
+        "2025-03-31",
+        "2025-06-30"
+      ],
+      "rows": [
+        {
+          "type": "PreTaxIncome",
+          "name": "稅前淨利（淨損）",
+          "values": [
+            -109378.0,
+            -94094.0,
+            -110656.0,
+            -103031.0,
+            -18023.0,
+            -128656.0,
+            -152712.0
+          ]
+        },
+        {
+          "type": "TAX",
+          "name": "所得稅費用（利益）",
+          "values": [
+            -223.0,
+            55.0,
+            126.0,
+            -181.0,
+            3872.0,
+            104.0,
+            -327.0
+          ]
+        },
+        {
+          "type": "IncomeFromContinuingOperations",
+          "name": "繼續營業單位本期淨利（淨損）",
+          "values": [
+            -109155.0,
+            -94149.0,
+            -110782.0,
+            -102850.0,
+            -21895.0,
+            -128760.0,
+            -152385.0
+          ]
+        },
+        {
+          "type": "IncomeAfterTaxes",
+          "name": "本期淨利（淨損）",
+          "values": [
+            -109155.0,
+            -94149.0,
+            -110782.0,
+            -102850.0,
+            -21895.0,
+            -128760.0,
+            -152385.0
+          ]
+        },
+        {
+          "type": "TotalConsolidatedProfitForThePeriod",
+          "name": "本期綜合損益總額",
+          "values": [
+            -112113.0,
+            -94149.0,
+            -110782.0,
+            -102850.0,
+            -19456.0,
+            -128760.0,
+            -152385.0
+          ]
+        },
+        {
+          "type": "EPS",
+          "name": "基本每股盈餘（元）",
+          "values": [
+            -1.0,
+            -0.86,
+            -1.01,
+            -0.94,
+            -0.12,
+            -1.06,
+            -1.25
+          ]
+        },
+        {
+          "type": "Revenue",
+          "name": "營業收入",
+          "values": [
+            245242.0,
+            215292.0,
+            285750.0,
+            240877.0,
+            234898.0,
+            268148.0,
+            292295.0
+          ]
+        },
+        {
+          "type": "CostOfGoodsSold",
+          "name": "營業成本",
+          "values": [
+            318113.0,
+            278839.0,
+            364612.0,
+            308196.0,
+            370175.0,
+            367526.0,
+            397289.0
+          ]
+        },
+        {
+          "type": "OperatingExpenses",
+          "name": "營業費用",
+          "values": [
+            17916.0,
+            17715.0,
+            17285.0,
+            17477.0,
+            18338.0,
+            12124.0,
+            12403.0
+          ]
+        },
+        {
+          "type": "OperatingIncome",
+          "name": "營業利益（損失）",
+          "values": [
+            -90787.0,
+            -81262.0,
+            -96147.0,
+            -84796.0,
+            -153615.0,
+            -111502.0,
+            -117397.0
+          ]
+        },
+        {
+          "type": "TotalNonoperatingIncomeAndExpense",
+          "name": "營業外收入及支出",
+          "values": [
+            -18591.0,
+            -12832.0,
+            -14509.0,
+            -18235.0,
+            135592.0,
+            -17154.0,
+            -35315.0
+          ]
+        },
+        {
+          "type": "OtherComprehensiveIncome",
+          "name": "其他綜合損益（淨額）",
+          "values": [
+            -2958.0,
+            null,
+            null,
+            null,
+            2439.0,
+            null,
+            null
+          ]
+        },
+        {
+          "type": "GrossProfit",
+          "name": "營業毛利（毛損）",
+          "values": [
+            -72871.0,
+            -63547.0,
+            -78862.0,
+            -67319.0,
+            -135277.0,
+            -99378.0,
+            -104994.0
+          ]
+        }
+      ]
     },
     "income_annual": {
-      "periods": [],
-      "rows": []
+      "periods": [
+        "2023 YTD (1季)",
+        "2024年",
+        "2025 YTD (2季)"
+      ],
+      "rows": [
+        {
+          "type": "PreTaxIncome",
+          "name": "稅前淨利（淨損）",
+          "values": [
+            -109378.0,
+            -325804.0,
+            -281368.0
+          ]
+        },
+        {
+          "type": "TAX",
+          "name": "所得稅費用（利益）",
+          "values": [
+            -223.0,
+            3872.0,
+            -223.0
+          ]
+        },
+        {
+          "type": "IncomeFromContinuingOperations",
+          "name": "繼續營業單位本期淨利（淨損）",
+          "values": [
+            -109155.0,
+            -329676.0,
+            -281145.0
+          ]
+        },
+        {
+          "type": "IncomeAfterTaxes",
+          "name": "本期淨利（淨損）",
+          "values": [
+            -109155.0,
+            -329676.0,
+            -281145.0
+          ]
+        },
+        {
+          "type": "TotalConsolidatedProfitForThePeriod",
+          "name": "本期綜合損益總額",
+          "values": [
+            -112113.0,
+            -327237.0,
+            -281145.0
+          ]
+        },
+        {
+          "type": "EPS",
+          "name": "基本每股盈餘（元）",
+          "values": [
+            -1.0,
+            -2.93,
+            -2.31
+          ]
+        },
+        {
+          "type": "Revenue",
+          "name": "營業收入",
+          "values": [
+            245242.0,
+            976817.0,
+            560443.0
+          ]
+        },
+        {
+          "type": "CostOfGoodsSold",
+          "name": "營業成本",
+          "values": [
+            318113.0,
+            1321822.0,
+            764815.0
+          ]
+        },
+        {
+          "type": "OperatingExpenses",
+          "name": "營業費用",
+          "values": [
+            17916.0,
+            70815.0,
+            24527.0
+          ]
+        },
+        {
+          "type": "OperatingIncome",
+          "name": "營業利益（損失）",
+          "values": [
+            -90787.0,
+            -415820.0,
+            -228899.0
+          ]
+        },
+        {
+          "type": "TotalNonoperatingIncomeAndExpense",
+          "name": "營業外收入及支出",
+          "values": [
+            -18591.0,
+            90016.0,
+            -52469.0
+          ]
+        },
+        {
+          "type": "OtherComprehensiveIncome",
+          "name": "其他綜合損益（淨額）",
+          "values": [
+            -2958.0,
+            2439.0,
+            null
+          ]
+        },
+        {
+          "type": "GrossProfit",
+          "name": "營業毛利（毛損）",
+          "values": [
+            -72871.0,
+            -345005.0,
+            -204372.0
+          ]
+        }
+      ]
     },
     "balance_sheet": {
-      "periods": [],
-      "rows": []
+      "periods": [
+        "2024-03-31",
+        "2024-06-30",
+        "2024-09-30",
+        "2024-12-31",
+        "2025-03-31",
+        "2025-06-30"
+      ],
+      "rows": [
+        {
+          "type": "CashAndCashEquivalents",
+          "name": "現金及約當現金",
+          "values": [
+            81780.0,
+            93832.0,
+            189830.0,
+            253159.0,
+            54235.0,
+            56217.0
+          ]
+        },
+        {
+          "type": "CurrentFinancialAssetsAtFairvalueThroughProfitOrLoss",
+          "name": "透過損益按公允價值衡量之金融資產－流動",
+          "values": [
+            5012.0,
+            5169.0,
+            191.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "type": "FinancialAssetsAtAmortizedCostNonCurrent",
+          "name": "按攤銷後成本衡量之金融資產－非流動",
+          "values": [
+            12000.0,
+            12000.0,
+            12000.0,
+            12000.0,
+            12000.0,
+            12000.0
+          ]
+        },
+        {
+          "type": "BillsReceivableNet",
+          "name": "應收票據淨額",
+          "values": [
+            1310.0,
+            1306.0,
+            1780.0,
+            1821.0,
+            1797.0,
+            2905.0
+          ]
+        },
+        {
+          "type": "OtherReceivable",
+          "name": "其他應收款淨額",
+          "values": [
+            4899.0,
+            3584.0,
+            5080.0,
+            24217.0,
+            23848.0,
+            5355.0
+          ]
+        },
+        {
+          "type": "Prepayments",
+          "name": "預付款項",
+          "values": [
+            22593.0,
+            21702.0,
+            26722.0,
+            23624.0,
+            20986.0,
+            21268.0
+          ]
+        },
+        {
+          "type": "AccountsReceivableNet",
+          "name": "應收帳款淨額",
+          "values": [
+            217657.0,
+            273579.0,
+            226880.0,
+            232147.0,
+            227263.0,
+            232510.0
+          ]
+        },
+        {
+          "type": "Inventories",
+          "name": "存貨",
+          "values": [
+            960847.0,
+            954671.0,
+            1031406.0,
+            1021628.0,
+            991100.0,
+            920153.0
+          ]
+        },
+        {
+          "type": "OtherCurrentAssets",
+          "name": "其他流動資產",
+          "values": [
+            64200.0,
+            65116.0,
+            66722.0,
+            60673.0,
+            59651.0,
+            57915.0
+          ]
+        },
+        {
+          "type": "CurrentAssets",
+          "name": "流動資產合計",
+          "values": [
+            1358333.0,
+            1418985.0,
+            1548637.0,
+            1617300.0,
+            1378911.0,
+            1296330.0
+          ]
+        },
+        {
+          "type": "PropertyPlantAndEquipment",
+          "name": "不動產、廠房及設備",
+          "values": [
+            630607.0,
+            648587.0,
+            647228.0,
+            579820.0,
+            572274.0,
+            607514.0
+          ]
+        },
+        {
+          "type": "RightOfUseAsset",
+          "name": "使用權資產",
+          "values": [
+            43615.0,
+            40971.0,
+            227509.0,
+            220095.0,
+            212563.0,
+            205157.0
+          ]
+        },
+        {
+          "type": "IntangibleAssets",
+          "name": "無形資產",
+          "values": [
+            29236.0,
+            27477.0,
+            26858.0,
+            25182.0,
+            23881.0,
+            22194.0
+          ]
+        },
+        {
+          "type": "DeferredTaxAssets",
+          "name": "遞延所得稅資產",
+          "values": [
+            47162.0,
+            47162.0,
+            47162.0,
+            47162.0,
+            47162.0,
+            47162.0
+          ]
+        },
+        {
+          "type": "OtherNoncurrentAssets",
+          "name": "其他非流動資產",
+          "values": [
+            245601.0,
+            229113.0,
+            244464.0,
+            213208.0,
+            222662.0,
+            192671.0
+          ]
+        },
+        {
+          "type": "NoncurrentAssets",
+          "name": "非流動資產合計",
+          "values": [
+            1008221.0,
+            1005310.0,
+            1205221.0,
+            1097467.0,
+            1090542.0,
+            1086698.0
+          ]
+        },
+        {
+          "type": "TotalAssets",
+          "name": "資產總計",
+          "values": [
+            2366554.0,
+            2424295.0,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "type": "ShorttermBorrowings",
+          "name": "短期借款",
+          "values": [
+            1806000.0,
+            1991000.0,
+            2112000.0,
+            2145000.0,
+            2066000.0,
+            2144000.0
+          ]
+        },
+        {
+          "type": "CurrentFinancialLiabilitiesAtFairValueThroughProfitOrLoss",
+          "name": "透過損益按公允價值衡量之金融負債－流動",
+          "values": [
+            903.0,
+            433.0,
+            0.0,
+            1625.0,
+            919.0,
+            0.0
+          ]
+        },
+        {
+          "type": "AccountsPayable",
+          "name": "應付帳款",
+          "values": [
+            139696.0,
+            125133.0,
+            128294.0,
+            85567.0,
+            87058.0,
+            69231.0
+          ]
+        },
+        {
+          "type": "AccountsPayableToRelatedParties",
+          "name": "應付帳款－關係人",
+          "values": [
+            27.0,
+            27.0,
+            0.0,
+            27.0,
+            0.0,
+            27.0
+          ]
+        },
+        {
+          "type": "OtherPayables",
+          "name": "其他應付款",
+          "values": [
+            140293.0,
+            144311.0,
+            148577.0,
+            152987.0,
+            129994.0,
+            141619.0
+          ]
+        },
+        {
+          "type": "OtherCurrentLiabilities",
+          "name": "其他流動負債",
+          "values": [
+            6266.0,
+            7232.0,
+            3185.0,
+            2901.0,
+            3132.0,
+            4149.0
+          ]
+        },
+        {
+          "type": "CurrentLiabilities",
+          "name": "流動負債合計",
+          "values": [
+            2161784.0,
+            2329507.0,
+            2430718.0,
+            2418120.0,
+            2317105.0,
+            2389103.0
+          ]
+        },
+        {
+          "type": "LongtermBorrowings",
+          "name": "長期借款",
+          "values": [
+            3352.0,
+            0.0,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "type": "OtherNoncurrentLiabilities",
+          "name": "其他非流動負債",
+          "values": [
+            17718.0,
+            17558.0,
+            17391.0,
+            14796.0,
+            3821.0,
+            3628.0
+          ]
+        },
+        {
+          "type": "NoncurrentLiabilities",
+          "name": "非流動負債合計",
+          "values": [
+            54323.0,
+            51533.0,
+            230476.0,
+            221062.0,
+            203240.0,
+            195796.0
+          ]
+        },
+        {
+          "type": "Liabilities",
+          "name": "負債總",
+          "values": [
+            2216107.0,
+            2381040.0,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "type": "OrdinaryShare",
+          "name": "普通股股本",
+          "values": [
+            1095364.0,
+            1095364.0,
+            1214506.0,
+            1214506.0,
+            1214506.0,
+            1214506.0
+          ]
+        },
+        {
+          "type": "CapitalStock",
+          "name": "股本合計",
+          "values": [
+            1095364.0,
+            1095364.0,
+            1214506.0,
+            1214506.0,
+            1214506.0,
+            1214506.0
+          ]
+        },
+        {
+          "type": "CapitalSurplus",
+          "name": "資本公積合計",
+          "values": [
+            44013.0,
+            47603.0,
+            80720.0,
+            83097.0,
+            85380.0,
+            86786.0
+          ]
+        },
+        {
+          "type": "RetainedEarnings",
+          "name": "保留盈餘合計",
+          "values": [
+            -988930.0,
+            -1099712.0,
+            -1202562.0,
+            -1222018.0,
+            -1350778.0,
+            -1503163.0
+          ]
+        },
+        {
+          "type": "OtherEquityInterest",
+          "name": "其他權益合計",
+          "values": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "type": "Equity",
+          "name": "權益總計",
+          "values": [
+            150447.0,
+            43255.0,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "type": "TotalLiabilitiesEquity",
+          "name": "負債及權益總計",
+          "values": [
+            2366554.0,
+            2424295.0,
+            2753858.0,
+            2714767.0,
+            2469453.0,
+            2383028.0
+          ]
+        },
+        {
+          "type": "NumberOfSharesInEntityHeldByEntityAndByItsSubsidiaries",
+          "name": "母公司暨子公司所持有之母公司庫藏股股數",
+          "values": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "type": "CurrentIncomeTaxAssets",
+          "name": "本期所得稅資產",
+          "values": [
+            35.0,
+            26.0,
+            26.0,
+            31.0,
+            31.0,
+            7.0
+          ]
+        },
+        {
+          "type": "CurrentContractLiabilities",
+          "name": "合約負債",
+          "values": [
+            1464.0,
+            110.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "type": "LongtermLiabilitiesCurrentPortion",
+          "name": "一年或一營業週期內到期長期負債",
+          "values": [
+            3352.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            null
+          ]
+        },
+        {
+          "type": "TotalAssets",
+          "name": "資產總額",
+          "values": [
+            null,
+            null,
+            2753858.0,
+            2714767.0,
+            2469453.0,
+            2383028.0
+          ]
+        },
+        {
+          "type": "Equity",
+          "name": "權益總額",
+          "values": [
+            null,
+            null,
+            92664.0,
+            75585.0,
+            -50892.0,
+            -201871.0
+          ]
+        },
+        {
+          "type": "Liabilities",
+          "name": "負債總額",
+          "values": [
+            null,
+            null,
+            2661194.0,
+            2639182.0,
+            2520345.0,
+            2584899.0
+          ]
+        }
+      ]
     },
     "cash_flow": {
-      "periods": [],
-      "rows": []
+      "periods": [
+        "2024-03-31",
+        "2024-06-30",
+        "2024-09-30",
+        "2024-12-31",
+        "2025-03-31",
+        "2025-06-30"
+      ],
+      "rows": [
+        {
+          "type": "CashBalancesIncrease",
+          "name": "本期現金及約當現金增加（減少）數",
+          "values": [
+            -5051.0,
+            7001.0,
+            102999.0,
+            166328.0,
+            -198924.0,
+            -196942.0
+          ]
+        },
+        {
+          "type": "CashBalancesEndOfPeriod",
+          "name": "期末現金及約當現金餘額",
+          "values": [
+            81780.0,
+            93832.0,
+            189830.0,
+            253159.0,
+            54235.0,
+            56217.0
+          ]
+        },
+        {
+          "type": "PropertyAndPlantAndEquipment",
+          "name": "取得不動產、廠房及設備",
+          "values": [
+            -2856.0,
+            -43003.0,
+            -48673.0,
+            -51572.0,
+            -4863.0,
+            -37918.0
+          ]
+        },
+        {
+          "type": "PayTheInterest",
+          "name": "支付之利息",
+          "values": [
+            -8231.0,
+            -23346.0,
+            -41856.0,
+            -56463.0,
+            -19939.0,
+            -35966.0
+          ]
+        },
+        {
+          "type": "CashBalancesBeginningOfPeriod",
+          "name": "期初現金及約當現金餘額",
+          "values": [
+            86831.0,
+            86831.0,
+            86831.0,
+            86831.0,
+            253159.0,
+            253159.0
+          ]
+        },
+        {
+          "type": "RentalPrincipalRepayments",
+          "name": "租賃本金償還",
+          "values": [
+            -3089.0,
+            -6183.0,
+            -10612.0,
+            -17767.0,
+            -7183.0,
+            -14413.0
+          ]
+        },
+        {
+          "type": "CashProvidedByInvestingActivities",
+          "name": "投資活動之淨現金流入（流出）",
+          "values": [
+            -77413.0,
+            -104045.0,
+            -135118.0,
+            69756.0,
+            -25060.0,
+            -59430.0
+          ]
+        },
+        {
+          "type": "IncomeBeforeIncomeTaxFromContinuingOperations",
+          "name": "繼續營業單位稅前淨利（淨損）",
+          "values": [
+            -94094.0,
+            -204750.0,
+            -307781.0,
+            -325804.0,
+            -128656.0,
+            -281368.0
+          ]
+        },
+        {
+          "type": "DecreaseInShortTermLoans",
+          "name": "短期借款減少",
+          "values": [
+            -1417000.0,
+            -3625000.0,
+            -5738000.0,
+            -7179000.0,
+            -1776000.0,
+            -3502000.0
+          ]
+        },
+        {
+          "type": "InterestIncome",
+          "name": "利息收入",
+          "values": [
+            -101.0,
+            -282.0,
+            -379.0,
+            -579.0,
+            -113.0,
+            -262.0
+          ]
+        },
+        {
+          "type": "CashFlowsProvidedFromFinancingActivities",
+          "name": "籌資活動之淨現金流入（流出）",
+          "values": [
+            206923.0,
+            385477.0,
+            652048.0,
+            676889.0,
+            -86183.0,
+            -15413.0
+          ]
+        },
+        {
+          "type": "InventoryIncrease",
+          "name": "存貨（增加）減少",
+          "values": [
+            -91534.0,
+            -85358.0,
+            -162093.0,
+            -152315.0,
+            30528.0,
+            101475.0
+          ]
+        },
+        {
+          "type": "ReceivableIncrease",
+          "name": "應收帳款（增加）減少",
+          "values": [
+            14294.0,
+            -41628.0,
+            5071.0,
+            -1261.0,
+            4884.0,
+            -363.0
+          ]
+        },
+        {
+          "type": "TotalIncomeLossItems",
+          "name": "收益費損項目合計",
+          "values": [
+            48933.0,
+            95641.0,
+            150774.0,
+            56824.0,
+            54227.0,
+            109379.0
+          ]
+        },
+        {
+          "type": "InterestExpense",
+          "name": "利息費用",
+          "values": [
+            13259.0,
+            28473.0,
+            48864.0,
+            68171.0,
+            18279.0,
+            37504.0
+          ]
+        },
+        {
+          "type": "NetCashInflowFromOperatingActivities",
+          "name": "營業活動之淨現金流入",
+          "values": [
+            -134561.0,
+            -274431.0,
+            -413931.0,
+            -580317.0,
+            -87681.0,
+            -122099.0
+          ]
+        },
+        {
+          "type": "AccountsPayable",
+          "name": "應付帳款",
+          "values": [
+            2346.0,
+            -12217.0,
+            -9056.0,
+            -51783.0,
+            1491.0,
+            -16336.0
+          ]
+        },
+        {
+          "type": "AmortizationExpense",
+          "name": "攤銷費用",
+          "values": [
+            1748.0,
+            3507.0,
+            5296.0,
+            6972.0,
+            1686.0,
+            3373.0
+          ]
+        },
+        {
+          "type": "Depreciation",
+          "name": "折舊費用",
+          "values": [
+            26030.0,
+            52983.0,
+            88118.0,
+            120581.0,
+            32798.0,
+            66269.0
+          ]
+        },
+        {
+          "type": "CashFlowsFromOperatingActivities",
+          "name": "營業活動之淨現金流入（流出）",
+          "values": [
+            -134561.0,
+            -274431.0,
+            -413931.0,
+            -580317.0,
+            -87681.0,
+            -122099.0
+          ]
+        },
+        {
+          "type": "NetIncomeBeforeTax",
+          "name": "本期稅前淨利（淨損）",
+          "values": [
+            -94094.0,
+            -204750.0,
+            -307781.0,
+            -325804.0,
+            -128656.0,
+            -281368.0
+          ]
+        },
+        {
+          "type": "RepaymentOfLongTermDebt",
+          "name": "償還長期借款",
+          "values": [
+            -4988.0,
+            -8340.0,
+            -8340.0,
+            -8340.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "type": "CashReceivedThroughOperations",
+          "name": "營運產生之現金流入（流出）",
+          "values": [
+            -126428.0,
+            -251374.0,
+            -372729.0,
+            -521053.0,
+            -67855.0,
+            -86421.0
+          ]
+        },
+        {
+          "type": "DecreaseInDepositDeposit",
+          "name": "存出保證金減少",
+          "values": [
+            null,
+            6.0,
+            6.0,
+            6.0,
+            null,
+            0.0
+          ]
+        }
+      ]
     }
   }
 }
