@@ -29,6 +29,9 @@ permissions:
 
 jobs:
   backfill:
+    concurrency:
+      group: backfill-main
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
