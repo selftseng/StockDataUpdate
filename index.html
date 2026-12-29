@@ -314,10 +314,12 @@
   <header>
     <div>
       <h1>台股夢幻報表自動更新工具 (Web 版 GUI v18)</h1>
-      <div class="subtitle">股價量 × 獲利三率 × ROE/ROA × 存貨週轉 × 完整財報表｜49 檔觀察清單</div>
+      <div class="subtitle">股價量 × 獲利三率 × ROE/ROA × 存貨週轉 × 完整財報表｜大類 → 細產業 → 個股三層動態架構</div>
     </div>
     <div class="toolbar">
-      <select id="stockSelect" title="從觀察清單切換"></select>
+      <select id="groupSelect" title="大類篩選" style="max-width:110px;"></select>
+      <select id="sectorSelect" title="細產業篩選" style="max-width:140px;"></select>
+      <select id="stockSelect" title="從分類清單切換"></select>
       <input id="stockIdInput" type="text" value="3017" style="width:76px" placeholder="代號" />
       <button class="btn btn-primary" onclick="loadStockData(document.getElementById('stockIdInput').value.trim())">載入</button>
       <button class="btn btn-secondary" onclick="exportCSV()">匯出 CSV</button>
@@ -596,9 +598,58 @@
       return Number(v).toLocaleString("zh-Hant", { minimumFractionDigits: digits, maximumFractionDigits: digits });
     }
 
+    let industryMap = [];
+    let manifestMap = {};
+
     function populateDefaultSelect() {
       const sel = document.getElementById("stockSelect");
       sel.innerHTML = DEFAULT_STOCKS.map(id => `<option value="${id}">${id}</option>`).join("");
+    }
+
+    function populateGroupSelect() {
+      const gSel = document.getElementById("groupSelect");
+      if (!gSel) return;
+      const groups = ["全部大類", ...Array.from(new Set(industryMap.map(x => x.group).filter(Boolean)))];
+      gSel.innerHTML = groups.map(g => `<option value="${g}">${g}</option>`).join("");
+    }
+
+    function populateSectorSelect(selectedGroup) {
+      const sSel = document.getElementById("sectorSelect");
+      if (!sSel) return;
+      const filtered = (!selectedGroup || selectedGroup === "全部大類")
+        ? industryMap
+        : industryMap.filter(x => x.group === selectedGroup);
+      const secSet = new Set();
+      filtered.forEach(x => {
+        if (x.sector) secSet.add(x.sector);
+        if (Array.isArray(x.extra_sectors)) x.extra_sectors.forEach(es => secSet.add(es));
+      });
+      const sectors = ["全部細產業", ...Array.from(secSet)];
+      sSel.innerHTML = sectors.map(s => `<option value="${s}">${s}</option>`).join("");
+    }
+
+    function populateStockSelect(selectedGroup, selectedSector, keepStockId) {
+      const stSel = document.getElementById("stockSelect");
+      if (!stSel) return;
+      let list = industryMap;
+      if (selectedGroup && selectedGroup !== "全部大類") {
+        list = list.filter(x => x.group === selectedGroup);
+      }
+      if (selectedSector && selectedSector !== "全部細產業") {
+        list = list.filter(x => x.sector === selectedSector || (Array.isArray(x.extra_sectors) && x.extra_sectors.includes(selectedSector)));
+      }
+      if (list.length === 0) {
+        stSel.innerHTML = DEFAULT_STOCKS.map(id => `<option value="${id}">${id}</option>`).join("");
+        return;
+      }
+      stSel.innerHTML = list.map(x => {
+        const ready = manifestMap[x.id] ? "● " : "○ ";
+        const name = manifestMap[x.id] || x.name || "";
+        return `<option value="${x.id}">${ready}${x.id} ${name}</option>`;
+      }).join("");
+      if (keepStockId && list.some(x => x.id === keepStockId)) {
+        stSel.value = keepStockId;
+      }
     }
 
     const RATING_MAP = [
@@ -1515,18 +1566,42 @@ ${notesRaw}
     async function loadManifest() {
       populateDefaultSelect();
       try {
+        const imapResp = await fetch("./data/industry_map.json?t=" + Date.now());
+        if (imapResp.ok) {
+          industryMap = await imapResp.json();
+          logMsg(`成功讀取 industry_map.json（共 ${industryMap.length} 檔分類索引）。`);
+        }
+      } catch (e) {
+        logMsg(`未讀取到 ./data/industry_map.json (${e.message})，改用預設清單。`);
+      }
+
+      try {
         const resp = await fetch("./data/manifest.json?t=" + Date.now());
         if (!resp.ok) throw new Error("HTTP " + resp.status);
         const manifest = await resp.json();
-        const sel = document.getElementById("stockSelect");
-        const nameMap = {};
-        (manifest.stocks || []).forEach(s => { nameMap[s.stock_id] = s.company_name || ""; });
-        sel.innerHTML = DEFAULT_STOCKS.map(id => `<option value="${id}">${id} ${nameMap[id] || ""}</option>`).join("");
-        logMsg(`成功讀取 manifest.json（已收錄 ${manifest.stocks?.length || 0} 檔）。`);
+        manifestMap = {};
+        (manifest.stocks || []).forEach(s => { manifestMap[s.stock_id] = s.company_name || ""; });
+        logMsg(`成功讀取 manifest.json（已回補 ${manifest.stocks?.length || 0} 檔財報）。`);
+
+        if (industryMap.length > 0) {
+          populateGroupSelect();
+          populateSectorSelect("全部大類");
+        }
         const urlStock = new URLSearchParams(window.location.search).get("stock");
         const firstReady = urlStock || ((manifest.stocks && manifest.stocks.length > 0) ? manifest.stocks[0].stock_id : DEFAULT_STOCKS[0]);
+        if (industryMap.length > 0) {
+          populateStockSelect("全部大類", "全部細產業", firstReady);
+        } else {
+          const sel = document.getElementById("stockSelect");
+          sel.innerHTML = DEFAULT_STOCKS.map(id => `<option value="${id}">${manifestMap[id] ? "● " : "○ "}${id} ${manifestMap[id] || ""}</option>`).join("");
+        }
         await loadStockData(firstReady);
       } catch (e) {
+        if (industryMap.length > 0) {
+          populateGroupSelect();
+          populateSectorSelect("全部大類");
+          populateStockSelect("全部大類", "全部細產業", DEFAULT_STOCKS[0]);
+        }
         logMsg(`尚未讀取到 ./data/manifest.json (${e.message})。請於 GitHub Actions 執行 fetch_dream_report-v8.py。`);
         document.getElementById("statusText").textContent = "尚未偵測到 data/manifest.json — 請先執行 GitHub Actions";
         renderAll();
@@ -1985,6 +2060,23 @@ ${notesRaw}
       });
     });
 
+    const _gSel = document.getElementById("groupSelect");
+    const _sSel = document.getElementById("sectorSelect");
+    if (_gSel) {
+      _gSel.addEventListener("change", () => {
+        populateSectorSelect(_gSel.value);
+        populateStockSelect(_gSel.value, _sSel ? _sSel.value : "全部細產業");
+        const firstId = document.getElementById("stockSelect").value;
+        if (firstId) loadStockData(firstId);
+      });
+    }
+    if (_sSel) {
+      _sSel.addEventListener("change", () => {
+        populateStockSelect(_gSel ? _gSel.value : "全部大類", _sSel.value);
+        const firstId = document.getElementById("stockSelect").value;
+        if (firstId) loadStockData(firstId);
+      });
+    }
     document.getElementById("stockSelect").addEventListener("change", e => loadStockData(e.target.value));
     loadManifest();
   </script>
