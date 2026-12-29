@@ -1,13 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-台股夢幻報表 — GitHub Actions 自動抓取腳本 (v9 財報科目去重 + 股價量/獲利三率/ROE&ROA/存貨週轉 + 增量快取 + 防 403 熔斷版)
-
-相較於 v6 的新增重點：
-1. 新增日股價與成交量 (price_volume_history)：使用 FinMind TaiwanStockPrice，依 cache_meta.last_price_date 增量抓取，保留近 120 個交易日。
-2. 新增季度毛利率 / 營益率 / 淨利率趨勢 (profitability_trend，近 8 季)。
-3. 新增單季 ROE / ROA 趨勢 (roe_roa_trend，近 8 季，單位 %)。
-4. 新增季度存貨金額與存貨週轉天數趨勢 (inventory_trend，近 8 季)。
-5. 自動偵測舊版 JSON 是否缺少上述欄位，缺少時自動補齊。
+台股夢幻報表 — GitHub Actions 自動抓取腳本 (v9 分批回填 + 財報去重 + 增量快取 + 熔斷版)
 """
 
 import json
@@ -22,15 +15,37 @@ TWSE_BASIC_URL = "https://openapi.twse.com.tw/v1/opendata/t187ap03_L"
 TWSE_BWIBBU_URL = "https://openapi.twse.com.tw/v1/exchangeReport/BWIBBU_ALL"
 
 DATA_DIR = Path("data")
+INDUSTRY_MAP_FILE = DATA_DIR / "industry_map.json"
+MANIFEST_FILE = DATA_DIR / "manifest.json"
 STOCKS_FILE = Path("stocks.txt")
 STOCK_INFO_CACHE = DATA_DIR / "stock_info_cache.json"
-DEFAULT_STOCKS = ["3017", "3324", "2383", "6274", "2368", "3037", "3715", "2059", "8210", "3533", "2308", "2301", "1519", "1503", "1513", "1514", "2357", "3008", "2327", "2492", "3026", "6173", "2478", "2472", "2375", "6449", "2634", "8033", "5222", "1301", "1303", "1326", "6505", "2002", "1101", "1216", "2912", "2207", "2603", "2609", "2618", "1476", "1477", "9921", "2049", "1590", "1536", "4576", "6753"]
+DEFAULT_STOCKS = [
+    "3017", "3324", "2383", "6274", "2368", "3037", "3715", "2059", "8210", "3533",
+    "2308", "2301", "1519", "1503", "1513", "1514", "2357", "3008", "2327", "2492",
+    "3026", "6173", "2478", "2472", "2375", "6449", "2634", "8033", "5222", "1301",
+    "1303", "1326", "6505", "2002", "1101", "1216", "2912", "2207", "2603", "2609",
+    "2618", "1476", "1477", "9921", "2049", "1590", "1536", "4576", "6753",
+]
+
+AI_CORE_SECTORS = {
+    "AI晶片製造", "ASIC", "AI伺服器", "電源", "液冷",
+    "PCB", "CCL", "玻纖布", "HVLP銅箔", "先進封裝設備",
+    "光通訊", "CPO", "被動元件",
+}
 
 FINMIND_TOKEN = os.environ.get("FINMIND_TOKEN", "").strip()
 DEFAULT_SLEEP = 1.2 if FINMIND_TOKEN else 1.5
 FINMIND_SLEEP_SEC = float(os.environ.get("FINMIND_SLEEP_SEC", str(DEFAULT_SLEEP)))
 SKIP_TODAY = os.environ.get("SKIP_TODAY", "0").strip() == "1"
 INFO_CACHE_DAYS = int(os.environ.get("INFO_CACHE_DAYS", "7"))
+
+BATCH_PHASE = os.environ.get("BATCH_PHASE", "all").strip().lower()
+BATCH_OFFSET = max(0, int(os.environ.get("BATCH_OFFSET", "0")))
+BATCH_LIMIT = int(os.environ.get("BATCH_LIMIT", "0"))  # 0 表示不切片（跑全部）
+ONLY_PENDING = os.environ.get("ONLY_PENDING", "0").strip() == "1"
+FORCE_IDS = {
+    x.strip() for x in os.environ.get("FORCE_IDS", "").split(",") if x.strip()
+}
 
 TODAY = datetime.now()
 TODAY_STR = TODAY.strftime("%Y-%m-%d")
@@ -63,19 +78,116 @@ def roc_to_iso_date(roc_str):
     return str(roc_str).strip()
 
 
-def load_watchlist():
+def load_existing_manifest_map():
+    if not MANIFEST_FILE.exists():
+        return {}
+    try:
+        data = json.loads(MANIFEST_FILE.read_text(encoding="utf-8"))
+        return {
+            str(item.get("stock_id")).strip(): item
+            for item in data.get("stocks", [])
+            if item.get("stock_id")
+        }
+    except Exception:
+        return {}
+
+
+def load_industry_map():
+    if not INDUSTRY_MAP_FILE.exists():
+        return []
+    try:
+        rows = json.loads(INDUSTRY_MAP_FILE.read_text(encoding="utf-8"))
+        return rows if isinstance(rows, list) else []
+    except Exception:
+        return []
+
+
+def is_doc_ready(doc):
+    if not isinstance(doc, dict):
+        return False
+    src = str(doc.get("source_mode") or "")
+    if src == "placeholder_pending_backfill":
+        return False
+    fs = doc.get("financial_statements") or {}
+    q_p = (fs.get("income_quarterly") or {}).get("periods") or []
+    a_p = (fs.get("income_annual") or {}).get("periods") or []
+    pv = doc.get("price_volume_history") or []
+    rv = doc.get("revenue_12m") or []
+    return bool(q_p or a_p or pv or rv)
+
+
+def load_watchlist(manifest_map):
     single_id = os.environ.get("STOCK_ID", "").strip()
-    stocks = []
-    if STOCKS_FILE.exists():
+    if single_id:
+        return [single_id]
+
+    imap = load_industry_map()
+    candidates = []
+
+    if imap:
+        for row in imap:
+            sid = str(row.get("id") or "").strip()
+            if not sid:
+                continue
+            m_row = manifest_map.get(sid, {})
+            candidates.append({
+                "stock_id": sid,
+                "group": str(row.get("group") or m_row.get("group") or "").strip(),
+                "sector": str(row.get("sector") or m_row.get("sector") or "").strip(),
+                "status": str(m_row.get("status") or ("ready" if m_row.get("updated_at") else "pending")).lower(),
+            })
+    elif STOCKS_FILE.exists():
         for line in STOCKS_FILE.read_text(encoding="utf-8").splitlines():
             s = line.strip()
             if s and not s.startswith("#"):
-                stocks.append(s)
+                m_row = manifest_map.get(s, {})
+                candidates.append({
+                    "stock_id": s,
+                    "group": str(m_row.get("group") or "").strip(),
+                    "sector": str(m_row.get("sector") or "").strip(),
+                    "status": str(m_row.get("status") or "pending").lower(),
+                })
     else:
-        stocks = DEFAULT_STOCKS.copy()
-    if single_id and single_id not in stocks:
-        stocks.insert(0, single_id)
-    return stocks
+        for s in DEFAULT_STOCKS:
+            candidates.append({"stock_id": s, "group": "", "sector": "", "status": "pending"})
+
+    def match_phase(r):
+        sid = r["stock_id"]
+        if sid in FORCE_IDS:
+            return True
+        if BATCH_PHASE == "ai_core":
+            return r["sector"] in AI_CORE_SECTORS
+        if BATCH_PHASE == "electronics":
+            return r["group"] in {"AI相關", "其他電子類"} and r["sector"] not in AI_CORE_SECTORS
+        if BATCH_PHASE == "non_ai":
+            return r["group"] == "非AI族群"
+        return True
+
+    filtered = [r for r in candidates if match_phase(r)]
+
+    if ONLY_PENDING:
+        pending_list = []
+        for r in filtered:
+            sid = r["stock_id"]
+            if sid in FORCE_IDS:
+                pending_list.append(sid)
+                continue
+            if r["status"] == "ready":
+                continue
+            doc = load_existing_report(sid)
+            if doc and is_doc_ready(doc):
+                continue
+            pending_list.append(sid)
+        ids = pending_list
+    else:
+        ids = [r["stock_id"] for r in filtered]
+
+    if BATCH_LIMIT > 0:
+        ids = ids[BATCH_OFFSET: BATCH_OFFSET + BATCH_LIMIT]
+    elif BATCH_OFFSET > 0:
+        ids = ids[BATCH_OFFSET:]
+
+    return ids
 
 
 def expected_latest_fs_quarter(dt=None):
@@ -255,10 +367,8 @@ def build_statement_matrix(rows, max_periods=6, divide_by_1000=True, skip_eps_di
         n = str(r.get("origin_name") or t).strip()
         if not t and not n:
             continue
-        # 略過 FinMind 的百分比欄位 (*_per)，避免資產負債表出現同中文科目的重複列
         if divide_by_1000 and t.lower().endswith("_per"):
             continue
-        # 以標準化中文名稱去重，避免不同英文 type 對應同一科目名稱而重複顯示
         norm_name = "".join(n.split())
         key = norm_name or t
         if key not in seen:
@@ -364,19 +474,10 @@ def calc_auto_score(op_margin, net_margin, yoy_rev, pe, pb):
 
 
 def compute_quarterly_trends(is_by_date, is_dates, bs_by_date, bs_dates):
-    """從損益表與資產負債表計算：
-    - profitability_trend: 季度毛利率 / 營益率 / 淨利率 (%)
-    - roe_roa_trend: 單季 ROE / ROA (%)
-    - inventory_trend: 存貨金額 (千元) 與 存貨週轉天數 (天)
-    """
-    prof_trend = []
-    roe_roa_trend = []
-    inv_trend = []
-
+    prof_trend, roe_roa_trend, inv_trend = [], [], []
     for d in is_dates[-8:]:
         ism = is_by_date.get(d, {})
         bsm = bs_by_date.get(d, {})
-
         rev_q = find_metric(ism, ["Revenue", "營業收入合計", "營業收入"])
         cogs = find_metric(ism, ["CostOfGoodsSold", "營業成本合計", "營業成本"])
         gross = find_metric(ism, ["GrossProfit", "營業毛利（毛損）淨額", "營業毛利淨額", "營業毛利"])
@@ -394,13 +495,7 @@ def compute_quarterly_trends(is_by_date, is_dates, bs_by_date, bs_dates):
                 om = round((op_inc / rev_q) * 100.0, 2)
             if net_inc_parent is not None:
                 nm = round((net_inc_parent / rev_q) * 100.0, 2)
-
-        prof_trend.append({
-            "date": d,
-            "gross_margin": gm,
-            "operating_margin": om,
-            "net_margin": nm,
-        })
+        prof_trend.append({"date": d, "gross_margin": gm, "operating_margin": om, "net_margin": nm})
 
         total_assets = find_metric(bsm, ["TotalAssets", "資產總計", "資產總額", "資產合計"])
         total_equity = find_metric(bsm, ["EquityAttributableToOwnersOfParent", "TotalEquity", "Equity", "歸屬於母公司業主之權益合計", "權益總計", "權益總額"])
@@ -409,20 +504,12 @@ def compute_quarterly_trends(is_by_date, is_dates, bs_by_date, bs_dates):
             roe = round((net_inc_parent / total_equity) * 100.0, 2)
         if total_assets and total_assets != 0 and net_inc_total is not None:
             roa = round((net_inc_total / total_assets) * 100.0, 2)
-        roe_roa_trend.append({
-            "date": d,
-            "roe_pct": roe,
-            "roa_pct": roa,
-        })
+        roe_roa_trend.append({"date": d, "roe_pct": roe, "roa_pct": roa})
 
         inv_val = find_metric(bsm, ["Inventories", "存貨"])
         inv_k = round(inv_val / 1000.0, 0) if inv_val is not None else None
         inv_days = round((inv_val / cogs) * 90.0, 1) if (inv_val is not None and cogs and cogs > 0) else None
-        inv_trend.append({
-            "date": d,
-            "inventory_k": inv_k,
-            "inventory_days": inv_days,
-        })
+        inv_trend.append({"date": d, "inventory_k": inv_k, "inventory_days": inv_days})
 
     return prof_trend, roe_roa_trend, inv_trend
 
@@ -432,7 +519,7 @@ def build_stock_report(stock_id, fm_info_map, twse_basic_map, twse_bwibbu_map):
     old_meta = old.get("cache_meta", {})
     old_metrics = old.get("auto_metrics", {})
     old_fs = old.get("financial_statements", {})
-    is_first_run = not bool(old)
+    is_first_run = not is_doc_ready(old)
 
     mode_label = "首次全量抓取" if is_first_run else "增量快取更新"
     print(f"=== [{mode_label}] {stock_id} ===")
@@ -457,31 +544,26 @@ def build_stock_report(stock_id, fm_info_map, twse_basic_map, twse_bwibbu_map):
         or ""
     )
 
-    # ---------- 0. 日股價與成交量 (TaiwanStockPrice，增量快取近 120 交易日) ----------
     price_volume_history = old.get("price_volume_history", [])
     last_price_date = old_meta.get("last_price_date", "")
     price_start = next_day_str(last_price_date) if (last_price_date and price_volume_history) else PRICE_START
     if price_start <= TODAY_STR:
         price_rows = fetch_finmind("TaiwanStockPrice", stock_id, price_start)
         if price_rows:
-            new_pv = []
-            for r in price_rows:
-                d = r.get("date")
-                if not d:
-                    continue
-                close_v = safe_float(r.get("close"), None)
-                vol_shares = safe_float(r.get("Trading_Volume"), 0.0) or 0.0
-                new_pv.append({
-                    "date": d,
-                    "close": close_v,
-                    "volume_lots": round(vol_shares / 1000.0, 0),
-                })
+            new_pv = [
+                {
+                    "date": r.get("date"),
+                    "close": safe_float(r.get("close"), None),
+                    "volume_lots": round((safe_float(r.get("Trading_Volume"), 0.0) or 0.0) / 1000.0, 0),
+                }
+                for r in price_rows
+                if r.get("date")
+            ]
             price_volume_history = upsert_list(price_volume_history, new_pv, "date", 120)
             if price_volume_history:
                 last_price_date = price_volume_history[-1]["date"]
     close_price = price_volume_history[-1]["close"] if price_volume_history else old_metrics.get("close_price")
 
-    # ---------- 1. PE / PB / 殖利率 ----------
     pe_pb_band = old.get("pe_pb_band", [])
     if len(pe_pb_band) < 10:
         per_rows = fetch_finmind("TaiwanStockPER", stock_id, START_DATE)
@@ -502,12 +584,7 @@ def build_stock_report(stock_id, fm_info_map, twse_basic_map, twse_bwibbu_map):
     tw_pb = safe_float(tw_snap.get("PBratio"), None)
     tw_yield = safe_float(tw_snap.get("DividendYield"), None)
     if tw_pe is not None or tw_pb is not None:
-        pe_pb_band = upsert_list(
-            pe_pb_band,
-            [{"date": tw_date, "pe": tw_pe, "pb": tw_pb, "yield": tw_yield}],
-            "date",
-            60,
-        )
+        pe_pb_band = upsert_list(pe_pb_band, [{"date": tw_date, "pe": tw_pe, "pb": tw_pb, "yield": tw_yield}], "date", 60)
 
     last_per = pe_pb_band[-1] if pe_pb_band else {}
     pe = last_per.get("pe", old_metrics.get("pe"))
@@ -515,7 +592,6 @@ def build_stock_report(stock_id, fm_info_map, twse_basic_map, twse_bwibbu_map):
     div_yield = last_per.get("yield", old_metrics.get("dividend_yield"))
     last_per_date = last_per.get("date", old_meta.get("last_per_date", ""))
 
-    # ---------- 2. 外資持股比率 ----------
     foreign_pct = old_metrics.get("foreign_pct")
     last_sh_date = old_meta.get("last_sh_date", "")
     sh_start = next_day_str(last_sh_date) if last_sh_date else SHORT_START
@@ -525,7 +601,6 @@ def build_stock_report(stock_id, fm_info_map, twse_basic_map, twse_bwibbu_map):
             foreign_pct = safe_float(sh_rows[-1].get("ForeignInvestmentSharesRatio"), foreign_pct)
             last_sh_date = sh_rows[-1].get("date", last_sh_date)
 
-    # ---------- 3. 三大法人近 20 日買賣超 ----------
     inst_daily = old.get("inst_daily_history", [])
     last_inst_date = old_meta.get("last_inst_date", "")
     inst_start = next_day_str(last_inst_date) if last_inst_date else INST_START
@@ -564,7 +639,6 @@ def build_stock_report(stock_id, fm_info_map, twse_basic_map, twse_bwibbu_map):
         "dealer_net_lots": round(sum(x.get("dealer_net_lots", 0) for x in inst_daily), 0),
     }
 
-    # ---------- 4. 融資使用率 ----------
     margin_ratio = old_metrics.get("margin_ratio")
     margin_bal = old_metrics.get("margin_balance_lots")
     last_margin_date = old_meta.get("last_margin_date", "")
@@ -579,7 +653,6 @@ def build_stock_report(stock_id, fm_info_map, twse_basic_map, twse_bwibbu_map):
                 margin_ratio = round((margin_bal / margin_lim) * 100.0, 2)
             last_margin_date = lm.get("date", last_margin_date)
 
-    # ---------- 5. 月營收 ----------
     revenue_12m = old.get("revenue_12m", [])
     latest_yoy = old_metrics.get("latest_rev_yoy")
     last_rev_period = old_meta.get("last_rev_period", "")
@@ -598,18 +671,12 @@ def build_stock_report(stock_id, fm_info_map, twse_basic_map, twse_bwibbu_map):
                 yoy_val = lookup.get((y - 1, m))
                 mom = round(((cur - prev_val) / prev_val) * 100.0, 2) if prev_val else None
                 yoy = round(((cur - yoy_val) / yoy_val) * 100.0, 2) if yoy_val else None
-                new_rev.append({
-                    "period": f"{y}/{m:02d}",
-                    "revenue_k": round(cur / 1000.0, 0),
-                    "mom_pct": mom,
-                    "yoy_pct": yoy,
-                })
+                new_rev.append({"period": f"{y}/{m:02d}", "revenue_k": round(cur / 1000.0, 0), "mom_pct": mom, "yoy_pct": yoy})
             revenue_12m = upsert_list(revenue_12m, new_rev, "period", 12)
             if revenue_12m:
                 last_rev_period = revenue_12m[-1]["period"]
                 latest_yoy = revenue_12m[-1]["yoy_pct"]
 
-    # ---------- 6. 季報三表 + 衍生趨勢圖資料 ----------
     assets_trend = old.get("assets_trend", [])
     bs_latest = old.get("bs_latest", [])
     cf_summary = old.get("cf_summary", [])
@@ -751,26 +818,21 @@ def build_stock_report(stock_id, fm_info_map, twse_basic_map, twse_bwibbu_map):
     }
 
 
-def load_existing_manifest_map():
-    manifest_path = DATA_DIR / "manifest.json"
-    if not manifest_path.exists():
-        return {}
-    try:
-        data = json.loads(manifest_path.read_text(encoding="utf-8"))
-        return {str(item.get("stock_id")): item for item in data.get("stocks", []) if item.get("stock_id")}
-    except Exception:
-        return {}
-
-
 def main():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    watchlist = load_watchlist()
+    manifest_map = load_existing_manifest_map()
+    industry_meta_map = {
+        str(r.get("id")).strip(): r
+        for r in load_industry_map()
+        if r.get("id")
+    }
+    watchlist = load_watchlist(manifest_map)
     print(
-        f"本次 FinMind v9 增量更新清單：共 {len(watchlist)} 檔 | "
+        f"本次 FinMind v9 分批更新：共 {len(watchlist)} 檔 | phase={BATCH_PHASE} "
+        f"offset={BATCH_OFFSET} limit={BATCH_LIMIT} only_pending={ONLY_PENDING} | "
         f"Token: {bool(FINMIND_TOKEN)} | 間隔: {FINMIND_SLEEP_SEC}s | SKIP_TODAY: {SKIP_TODAY}"
     )
 
-    manifest_map = load_existing_manifest_map()
     updated_count = 0
     aborted_reason = None
 
@@ -787,9 +849,9 @@ def main():
     twse_bwibbu_map = {str(r.get("Code", "")).strip(): r for r in twse_bwibbu_raw if isinstance(r, dict)}
 
     for sid in watchlist:
-        if SKIP_TODAY and (DATA_DIR / f"{sid}.json").exists():
+        if sid not in FORCE_IDS and SKIP_TODAY and (DATA_DIR / f"{sid}.json").exists():
             old = load_existing_report(sid) or {}
-            if str(old.get("updated_at", "")).startswith(TODAY_STR):
+            if is_doc_ready(old) and str(old.get("updated_at", "")).startswith(TODAY_STR):
                 print(f"[SKIP] {sid} 今日已更新過，略過。")
                 continue
         try:
@@ -802,29 +864,60 @@ def main():
 
         out_path = DATA_DIR / f"{sid}.json"
         out_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+
+        fs = report.get("financial_statements") or {}
+        q_p = (fs.get("income_quarterly") or {}).get("periods") or []
+        imap_row = industry_meta_map.get(sid, {})
+        prev_row = manifest_map.get(sid, {})
         manifest_map[sid] = {
             "stock_id": sid,
             "company_name": report["auto_metrics"]["company_name"],
+            "group": imap_row.get("group") or prev_row.get("group") or "",
+            "sector": imap_row.get("sector") or prev_row.get("sector") or "",
+            "status": "ready" if is_doc_ready(report) else "pending",
+            "ready": is_doc_ready(report),
+            "has_fs": bool(q_p or (fs.get("income_annual") or {}).get("periods")),
+            "quarters": len(q_p),
             "updated_at": report["updated_at"],
             "auto_score": report["auto_metrics"]["auto_score"],
+            "source_mode": report["source_mode"],
         }
         updated_count += 1
         print(f"  -> 已寫入 {out_path}")
 
-    ordered_stocks = [manifest_map[s] for s in watchlist if s in manifest_map]
-    for s, item in manifest_map.items():
-        if s not in watchlist:
-            ordered_stocks.append(item)
+    # 保留既有 manifest 順序並補齊 industry_map 的其餘標的
+    ordered_ids = []
+    seen_ids = set()
+    for r in load_industry_map():
+        sid = str(r.get("id") or "").strip()
+        if sid and sid not in seen_ids:
+            seen_ids.add(sid)
+            ordered_ids.append(sid)
+    for sid in watchlist:
+        if sid not in seen_ids:
+            seen_ids.add(sid)
+            ordered_ids.append(sid)
+    for sid in manifest_map:
+        if sid not in seen_ids:
+            seen_ids.add(sid)
+            ordered_ids.append(sid)
+
+    ordered_stocks = [manifest_map[s] for s in ordered_ids if s in manifest_map]
+    ready_count = sum(1 for r in ordered_stocks if r.get("status") == "ready" or r.get("ready") is True)
+    pending_count = len(ordered_stocks) - ready_count
 
     manifest = {
         "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "source_mode": "finmind_incremental_v9",
+        "total": len(ordered_stocks),
+        "ready_count": ready_count,
+        "pending_count": pending_count,
         "last_run_updated_count": updated_count,
         "last_run_aborted_reason": aborted_reason,
         "stocks": ordered_stocks,
     }
-    (DATA_DIR / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"manifest.json 更新完成（本輪更新 {updated_count} 檔）。")
+    MANIFEST_FILE.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"manifest.json 更新完成（本輪更新 {updated_count} 檔 | ready={ready_count}, pending={pending_count}）。")
 
 
 if __name__ == "__main__":
