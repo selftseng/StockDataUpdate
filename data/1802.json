@@ -1,39 +1,34 @@
 {
   "stock_id": "1802",
-  "updated_at": "2026-12-29 10:51:40",
+  "updated_at": "2026-12-30 10:52:13",
   "source_mode": "finmind_incremental_v9",
   "cache_meta": {
-    "last_price_date": "2026-12-29",
+    "last_price_date": "2026-12-30",
     "last_per_date": "2026-12-29",
-    "last_sh_date": "2026-12-28",
-    "last_inst_date": "2026-12-29",
-    "last_margin_date": "2026-12-28",
+    "last_sh_date": "2026-12-29",
+    "last_inst_date": "2026-12-30",
+    "last_margin_date": "2026-12-29",
     "last_rev_period": "2026/11",
     "last_fs_quarter": "2026-09-30"
   },
   "auto_metrics": {
     "company_name": "台玻",
-    "close_price": 52.0,
+    "close_price": 51.9,
     "paid_in_capital_m": 29080.6,
     "business_desc": "玻璃陶瓷",
     "auto_score": 8.2,
     "pe": 30.59,
     "pb": 2.74,
-    "dividend_yield": 0.0,
-    "foreign_pct": 5.53,
-    "margin_ratio": 8.18,
-    "margin_balance_lots": 59478.0,
+    "dividend_yield": null,
+    "foreign_pct": 5.63,
+    "margin_ratio": 8.27,
+    "margin_balance_lots": 60137.0,
     "inventory_days": 102.0,
     "operating_margin": 23.94,
     "net_margin": 19.14,
     "latest_rev_yoy": 57.58
   },
   "price_volume_history": [
-    {
-      "date": "2026-07-06",
-      "close": 67.9,
-      "volume_lots": 32012.0
-    },
     {
       "date": "2026-07-07",
       "close": 64.6,
@@ -628,6 +623,11 @@
       "date": "2026-12-29",
       "close": 52.0,
       "volume_lots": 98914.0
+    },
+    {
+      "date": "2026-12-30",
+      "close": 51.9,
+      "volume_lots": 59823.0
     }
   ],
   "profitability_trend": [
@@ -765,17 +765,11 @@
     }
   ],
   "inst_summary_20d": {
-    "foreign_net_lots": -82220.0,
-    "trust_net_lots": 12630.0,
-    "dealer_net_lots": -12537.0
+    "foreign_net_lots": -125677.0,
+    "trust_net_lots": 11899.0,
+    "dealer_net_lots": -13380.0
   },
   "inst_daily_history": [
-    {
-      "date": "2026-12-01",
-      "foreign_net_lots": 44415.0,
-      "trust_net_lots": 715.0,
-      "dealer_net_lots": -539.0
-    },
     {
       "date": "2026-12-02",
       "foreign_net_lots": -6200.0,
@@ -889,6 +883,12 @@
       "foreign_net_lots": 2730.0,
       "trust_net_lots": 10.0,
       "dealer_net_lots": 2203.0
+    },
+    {
+      "date": "2026-12-30",
+      "foreign_net_lots": 958.0,
+      "trust_net_lots": -16.0,
+      "dealer_net_lots": -1382.0
     }
   ],
   "revenue_12m": [
@@ -1570,7 +1570,7 @@
       "date": "2026-12-29",
       "pe": 30.59,
       "pb": 2.74,
-      "yield": 0.0
+      "yield": null
     }
   ],
   "cf_summary": [

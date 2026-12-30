@@ -1,39 +1,34 @@
 {
   "stock_id": "4927",
-  "updated_at": "2026-12-29 10:50:52",
+  "updated_at": "2026-12-30 10:50:39",
   "source_mode": "finmind_incremental_v9",
   "cache_meta": {
-    "last_price_date": "2026-12-29",
+    "last_price_date": "2026-12-30",
     "last_per_date": "2026-12-29",
-    "last_sh_date": "2026-12-28",
-    "last_inst_date": "2026-12-29",
-    "last_margin_date": "2026-12-28",
+    "last_sh_date": "2026-12-29",
+    "last_inst_date": "2026-12-30",
+    "last_margin_date": "2026-12-29",
     "last_rev_period": "2026/11",
     "last_fs_quarter": "2026-09-30"
   },
   "auto_metrics": {
     "company_name": "泰鼎-KY",
-    "close_price": 35.65,
+    "close_price": 35.7,
     "paid_in_capital_m": 2649.4,
     "business_desc": "電子零組件業",
     "auto_score": 3.7,
-    "pe": 0.0,
+    "pe": null,
     "pb": 2.36,
-    "dividend_yield": 0.0,
-    "foreign_pct": 14.96,
-    "margin_ratio": 36.84,
-    "margin_balance_lots": 24401.0,
+    "dividend_yield": null,
+    "foreign_pct": 15.25,
+    "margin_ratio": 36.83,
+    "margin_balance_lots": 24396.0,
     "inventory_days": 81.3,
     "operating_margin": -2.52,
     "net_margin": -3.87,
     "latest_rev_yoy": 115.96
   },
   "price_volume_history": [
-    {
-      "date": "2026-07-06",
-      "close": 46.4,
-      "volume_lots": 2988.0
-    },
     {
       "date": "2026-07-07",
       "close": 42.0,
@@ -628,6 +623,11 @@
       "date": "2026-12-29",
       "close": 35.65,
       "volume_lots": 3097.0
+    },
+    {
+      "date": "2026-12-30",
+      "close": 35.7,
+      "volume_lots": 3342.0
     }
   ],
   "profitability_trend": [
@@ -765,17 +765,11 @@
     }
   ],
   "inst_summary_20d": {
-    "foreign_net_lots": -3711.0,
+    "foreign_net_lots": -1759.0,
     "trust_net_lots": 0.0,
-    "dealer_net_lots": -627.0
+    "dealer_net_lots": -630.0
   },
   "inst_daily_history": [
-    {
-      "date": "2026-12-01",
-      "foreign_net_lots": -1927.0,
-      "trust_net_lots": 0.0,
-      "dealer_net_lots": -5.0
-    },
     {
       "date": "2026-12-02",
       "foreign_net_lots": 1185.0,
@@ -889,6 +883,12 @@
       "foreign_net_lots": 673.0,
       "trust_net_lots": 0.0,
       "dealer_net_lots": 3.0
+    },
+    {
+      "date": "2026-12-30",
+      "foreign_net_lots": 25.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": -8.0
     }
   ],
   "revenue_12m": [
@@ -1568,9 +1568,9 @@
     },
     {
       "date": "2026-12-29",
-      "pe": 0.0,
+      "pe": null,
       "pb": 2.36,
-      "yield": 0.0
+      "yield": null
     }
   ],
   "cf_summary": [

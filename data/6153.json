@@ -1,39 +1,34 @@
 {
   "stock_id": "6153",
-  "updated_at": "2026-12-29 10:50:59",
+  "updated_at": "2026-12-30 10:50:53",
   "source_mode": "finmind_incremental_v9",
   "cache_meta": {
-    "last_price_date": "2026-12-29",
+    "last_price_date": "2026-12-30",
     "last_per_date": "2026-12-29",
-    "last_sh_date": "2026-12-28",
-    "last_inst_date": "2026-12-29",
-    "last_margin_date": "2026-12-28",
+    "last_sh_date": "2026-12-29",
+    "last_inst_date": "2026-12-30",
+    "last_margin_date": "2026-12-29",
     "last_rev_period": "2026/11",
     "last_fs_quarter": "2026-09-30"
   },
   "auto_metrics": {
     "company_name": "嘉聯益",
-    "close_price": 12.4,
+    "close_price": 12.45,
     "paid_in_capital_m": 6361.8,
     "business_desc": "電子零組件業",
     "auto_score": 4.2,
-    "pe": 0.0,
+    "pe": null,
     "pb": 0.98,
-    "dividend_yield": 0.0,
-    "foreign_pct": 6.99,
-    "margin_ratio": 8.1,
-    "margin_balance_lots": 11083.0,
+    "dividend_yield": null,
+    "foreign_pct": 7.02,
+    "margin_ratio": 8.14,
+    "margin_balance_lots": 11132.0,
     "inventory_days": 41.4,
     "operating_margin": -15.98,
     "net_margin": -10.17,
     "latest_rev_yoy": 30.18
   },
   "price_volume_history": [
-    {
-      "date": "2026-07-06",
-      "close": 20.55,
-      "volume_lots": 5424.0
-    },
     {
       "date": "2026-07-07",
       "close": 19.85,
@@ -628,6 +623,11 @@
       "date": "2026-12-29",
       "close": 12.4,
       "volume_lots": 1090.0
+    },
+    {
+      "date": "2026-12-30",
+      "close": 12.45,
+      "volume_lots": 903.0
     }
   ],
   "profitability_trend": [
@@ -765,17 +765,11 @@
     }
   ],
   "inst_summary_20d": {
-    "foreign_net_lots": -3318.0,
+    "foreign_net_lots": -3892.0,
     "trust_net_lots": 0.0,
-    "dealer_net_lots": 94.0
+    "dealer_net_lots": 79.0
   },
   "inst_daily_history": [
-    {
-      "date": "2026-12-01",
-      "foreign_net_lots": 624.0,
-      "trust_net_lots": 0.0,
-      "dealer_net_lots": 5.0
-    },
     {
       "date": "2026-12-02",
       "foreign_net_lots": -596.0,
@@ -889,6 +883,12 @@
       "foreign_net_lots": 173.0,
       "trust_net_lots": 0.0,
       "dealer_net_lots": 4.0
+    },
+    {
+      "date": "2026-12-30",
+      "foreign_net_lots": 50.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": -10.0
     }
   ],
   "revenue_12m": [
@@ -1568,9 +1568,9 @@
     },
     {
       "date": "2026-12-29",
-      "pe": 0.0,
+      "pe": null,
       "pb": 0.98,
-      "yield": 0.0
+      "yield": null
     }
   ],
   "cf_summary": [
