@@ -1,46 +1,2888 @@
 {
   "stock_id": "6605",
-  "updated_at": null,
-  "source_mode": "placeholder_pending_backfill",
-  "meta": {
-    "company_name": "帝寶",
-    "group": "非AI族群",
-    "sector": "汽車零組件與自行車"
+  "updated_at": "2026-12-31 15:47:01",
+  "source_mode": "finmind_incremental_v9",
+  "cache_meta": {
+    "last_price_date": "2026-12-31",
+    "last_per_date": "2026-12-31",
+    "last_sh_date": "2026-12-31",
+    "last_inst_date": "2026-12-31",
+    "last_margin_date": "2026-12-31",
+    "last_rev_period": "2026/11",
+    "last_fs_quarter": "2026-09-30"
   },
-  "cache_meta": {},
   "auto_metrics": {
-    "company_name": "帝寶"
+    "company_name": "帝寶",
+    "close_price": 138.0,
+    "paid_in_capital_m": 1658.2,
+    "business_desc": "汽車工業",
+    "auto_score": 9.3,
+    "pe": 8.15,
+    "pb": 1.1,
+    "dividend_yield": 4.71,
+    "foreign_pct": 16.73,
+    "margin_ratio": 4.13,
+    "margin_balance_lots": 1712.0,
+    "inventory_days": 190.3,
+    "operating_margin": 16.75,
+    "net_margin": 13.1,
+    "latest_rev_yoy": 19.01
   },
+  "price_volume_history": [
+    {
+      "date": "2026-07-08",
+      "close": 134.0,
+      "volume_lots": 800.0
+    },
+    {
+      "date": "2026-07-09",
+      "close": 126.0,
+      "volume_lots": 1782.0
+    },
+    {
+      "date": "2026-07-13",
+      "close": 127.5,
+      "volume_lots": 394.0
+    },
+    {
+      "date": "2026-07-14",
+      "close": 128.5,
+      "volume_lots": 488.0
+    },
+    {
+      "date": "2026-07-15",
+      "close": 128.5,
+      "volume_lots": 249.0
+    },
+    {
+      "date": "2026-07-16",
+      "close": 131.0,
+      "volume_lots": 704.0
+    },
+    {
+      "date": "2026-07-17",
+      "close": 129.0,
+      "volume_lots": 625.0
+    },
+    {
+      "date": "2026-07-20",
+      "close": 130.5,
+      "volume_lots": 298.0
+    },
+    {
+      "date": "2026-07-21",
+      "close": 131.0,
+      "volume_lots": 339.0
+    },
+    {
+      "date": "2026-07-22",
+      "close": 135.5,
+      "volume_lots": 816.0
+    },
+    {
+      "date": "2026-07-23",
+      "close": 133.0,
+      "volume_lots": 502.0
+    },
+    {
+      "date": "2026-07-24",
+      "close": 132.5,
+      "volume_lots": 233.0
+    },
+    {
+      "date": "2026-07-27",
+      "close": 132.5,
+      "volume_lots": 269.0
+    },
+    {
+      "date": "2026-07-28",
+      "close": 130.0,
+      "volume_lots": 324.0
+    },
+    {
+      "date": "2026-07-29",
+      "close": 131.0,
+      "volume_lots": 521.0
+    },
+    {
+      "date": "2026-07-30",
+      "close": 131.5,
+      "volume_lots": 422.0
+    },
+    {
+      "date": "2026-07-31",
+      "close": 134.0,
+      "volume_lots": 821.0
+    },
+    {
+      "date": "2026-08-03",
+      "close": 133.5,
+      "volume_lots": 314.0
+    },
+    {
+      "date": "2026-08-04",
+      "close": 134.0,
+      "volume_lots": 179.0
+    },
+    {
+      "date": "2026-08-05",
+      "close": 136.0,
+      "volume_lots": 412.0
+    },
+    {
+      "date": "2026-08-06",
+      "close": 138.0,
+      "volume_lots": 438.0
+    },
+    {
+      "date": "2026-08-07",
+      "close": 141.0,
+      "volume_lots": 630.0
+    },
+    {
+      "date": "2026-08-10",
+      "close": 133.5,
+      "volume_lots": 1416.0
+    },
+    {
+      "date": "2026-08-11",
+      "close": 138.5,
+      "volume_lots": 820.0
+    },
+    {
+      "date": "2026-08-12",
+      "close": 137.5,
+      "volume_lots": 320.0
+    },
+    {
+      "date": "2026-08-13",
+      "close": 136.5,
+      "volume_lots": 363.0
+    },
+    {
+      "date": "2026-08-14",
+      "close": 137.5,
+      "volume_lots": 371.0
+    },
+    {
+      "date": "2026-08-17",
+      "close": 139.0,
+      "volume_lots": 571.0
+    },
+    {
+      "date": "2026-08-18",
+      "close": 138.0,
+      "volume_lots": 227.0
+    },
+    {
+      "date": "2026-08-19",
+      "close": 141.0,
+      "volume_lots": 548.0
+    },
+    {
+      "date": "2026-08-20",
+      "close": 141.0,
+      "volume_lots": 239.0
+    },
+    {
+      "date": "2026-08-21",
+      "close": 141.5,
+      "volume_lots": 257.0
+    },
+    {
+      "date": "2026-08-24",
+      "close": 139.5,
+      "volume_lots": 221.0
+    },
+    {
+      "date": "2026-08-25",
+      "close": 138.5,
+      "volume_lots": 239.0
+    },
+    {
+      "date": "2026-08-26",
+      "close": 139.5,
+      "volume_lots": 168.0
+    },
+    {
+      "date": "2026-08-27",
+      "close": 142.0,
+      "volume_lots": 532.0
+    },
+    {
+      "date": "2026-08-28",
+      "close": 139.0,
+      "volume_lots": 336.0
+    },
+    {
+      "date": "2026-08-31",
+      "close": 138.5,
+      "volume_lots": 219.0
+    },
+    {
+      "date": "2026-09-01",
+      "close": 138.0,
+      "volume_lots": 184.0
+    },
+    {
+      "date": "2026-09-02",
+      "close": 137.5,
+      "volume_lots": 216.0
+    },
+    {
+      "date": "2026-09-03",
+      "close": 137.0,
+      "volume_lots": 168.0
+    },
+    {
+      "date": "2026-09-04",
+      "close": 138.5,
+      "volume_lots": 330.0
+    },
+    {
+      "date": "2026-09-07",
+      "close": 137.5,
+      "volume_lots": 205.0
+    },
+    {
+      "date": "2026-09-08",
+      "close": 135.5,
+      "volume_lots": 185.0
+    },
+    {
+      "date": "2026-09-09",
+      "close": 136.0,
+      "volume_lots": 138.0
+    },
+    {
+      "date": "2026-09-10",
+      "close": 135.5,
+      "volume_lots": 125.0
+    },
+    {
+      "date": "2026-09-11",
+      "close": 137.5,
+      "volume_lots": 520.0
+    },
+    {
+      "date": "2026-09-14",
+      "close": 136.0,
+      "volume_lots": 145.0
+    },
+    {
+      "date": "2026-09-15",
+      "close": 137.5,
+      "volume_lots": 279.0
+    },
+    {
+      "date": "2026-09-16",
+      "close": 136.0,
+      "volume_lots": 172.0
+    },
+    {
+      "date": "2026-09-17",
+      "close": 136.0,
+      "volume_lots": 1029.0
+    },
+    {
+      "date": "2026-09-18",
+      "close": 139.0,
+      "volume_lots": 539.0
+    },
+    {
+      "date": "2026-09-21",
+      "close": 140.0,
+      "volume_lots": 208.0
+    },
+    {
+      "date": "2026-09-22",
+      "close": 140.0,
+      "volume_lots": 155.0
+    },
+    {
+      "date": "2026-09-23",
+      "close": 138.5,
+      "volume_lots": 148.0
+    },
+    {
+      "date": "2026-09-24",
+      "close": 138.5,
+      "volume_lots": 110.0
+    },
+    {
+      "date": "2026-09-29",
+      "close": 138.0,
+      "volume_lots": 178.0
+    },
+    {
+      "date": "2026-09-30",
+      "close": 137.5,
+      "volume_lots": 157.0
+    },
+    {
+      "date": "2026-10-01",
+      "close": 139.0,
+      "volume_lots": 276.0
+    },
+    {
+      "date": "2026-10-02",
+      "close": 136.5,
+      "volume_lots": 474.0
+    },
+    {
+      "date": "2026-10-05",
+      "close": 135.5,
+      "volume_lots": 230.0
+    },
+    {
+      "date": "2026-10-06",
+      "close": 135.0,
+      "volume_lots": 129.0
+    },
+    {
+      "date": "2026-10-07",
+      "close": 137.5,
+      "volume_lots": 174.0
+    },
+    {
+      "date": "2026-10-08",
+      "close": 136.5,
+      "volume_lots": 104.0
+    },
+    {
+      "date": "2026-10-12",
+      "close": 135.0,
+      "volume_lots": 345.0
+    },
+    {
+      "date": "2026-10-13",
+      "close": 135.5,
+      "volume_lots": 252.0
+    },
+    {
+      "date": "2026-10-14",
+      "close": 136.0,
+      "volume_lots": 170.0
+    },
+    {
+      "date": "2026-10-15",
+      "close": 137.5,
+      "volume_lots": 607.0
+    },
+    {
+      "date": "2026-10-16",
+      "close": 138.0,
+      "volume_lots": 320.0
+    },
+    {
+      "date": "2026-10-19",
+      "close": 136.0,
+      "volume_lots": 343.0
+    },
+    {
+      "date": "2026-10-20",
+      "close": 135.0,
+      "volume_lots": 219.0
+    },
+    {
+      "date": "2026-10-21",
+      "close": 132.5,
+      "volume_lots": 843.0
+    },
+    {
+      "date": "2026-10-22",
+      "close": 134.5,
+      "volume_lots": 340.0
+    },
+    {
+      "date": "2026-10-27",
+      "close": 137.0,
+      "volume_lots": 617.0
+    },
+    {
+      "date": "2026-10-28",
+      "close": 136.0,
+      "volume_lots": 736.0
+    },
+    {
+      "date": "2026-10-29",
+      "close": 137.0,
+      "volume_lots": 281.0
+    },
+    {
+      "date": "2026-10-30",
+      "close": 133.5,
+      "volume_lots": 397.0
+    },
+    {
+      "date": "2026-11-02",
+      "close": 133.5,
+      "volume_lots": 130.0
+    },
+    {
+      "date": "2026-11-03",
+      "close": 132.0,
+      "volume_lots": 275.0
+    },
+    {
+      "date": "2026-11-04",
+      "close": 130.5,
+      "volume_lots": 440.0
+    },
+    {
+      "date": "2026-11-05",
+      "close": 131.5,
+      "volume_lots": 264.0
+    },
+    {
+      "date": "2026-11-06",
+      "close": 128.0,
+      "volume_lots": 645.0
+    },
+    {
+      "date": "2026-11-09",
+      "close": 130.5,
+      "volume_lots": 333.0
+    },
+    {
+      "date": "2026-11-10",
+      "close": 129.0,
+      "volume_lots": 307.0
+    },
+    {
+      "date": "2026-11-11",
+      "close": 134.0,
+      "volume_lots": 444.0
+    },
+    {
+      "date": "2026-11-12",
+      "close": 132.5,
+      "volume_lots": 326.0
+    },
+    {
+      "date": "2026-11-13",
+      "close": 133.0,
+      "volume_lots": 115.0
+    },
+    {
+      "date": "2026-11-16",
+      "close": 132.5,
+      "volume_lots": 380.0
+    },
+    {
+      "date": "2026-11-17",
+      "close": 131.5,
+      "volume_lots": 246.0
+    },
+    {
+      "date": "2026-11-18",
+      "close": 129.5,
+      "volume_lots": 1024.0
+    },
+    {
+      "date": "2026-11-19",
+      "close": 128.5,
+      "volume_lots": 424.0
+    },
+    {
+      "date": "2026-11-20",
+      "close": 120.5,
+      "volume_lots": 927.0
+    },
+    {
+      "date": "2026-11-23",
+      "close": 119.5,
+      "volume_lots": 473.0
+    },
+    {
+      "date": "2026-11-24",
+      "close": 126.0,
+      "volume_lots": 444.0
+    },
+    {
+      "date": "2026-11-25",
+      "close": 121.5,
+      "volume_lots": 365.0
+    },
+    {
+      "date": "2026-11-26",
+      "close": 123.5,
+      "volume_lots": 189.0
+    },
+    {
+      "date": "2026-11-27",
+      "close": 125.0,
+      "volume_lots": 121.0
+    },
+    {
+      "date": "2026-11-30",
+      "close": 124.0,
+      "volume_lots": 377.0
+    },
+    {
+      "date": "2026-12-01",
+      "close": 127.0,
+      "volume_lots": 178.0
+    },
+    {
+      "date": "2026-12-02",
+      "close": 124.5,
+      "volume_lots": 285.0
+    },
+    {
+      "date": "2026-12-03",
+      "close": 125.0,
+      "volume_lots": 118.0
+    },
+    {
+      "date": "2026-12-04",
+      "close": 124.5,
+      "volume_lots": 106.0
+    },
+    {
+      "date": "2026-12-07",
+      "close": 122.0,
+      "volume_lots": 188.0
+    },
+    {
+      "date": "2026-12-08",
+      "close": 125.0,
+      "volume_lots": 143.0
+    },
+    {
+      "date": "2026-12-09",
+      "close": 125.5,
+      "volume_lots": 130.0
+    },
+    {
+      "date": "2026-12-10",
+      "close": 127.5,
+      "volume_lots": 254.0
+    },
+    {
+      "date": "2026-12-11",
+      "close": 126.5,
+      "volume_lots": 613.0
+    },
+    {
+      "date": "2026-12-14",
+      "close": 128.0,
+      "volume_lots": 329.0
+    },
+    {
+      "date": "2026-12-15",
+      "close": 126.0,
+      "volume_lots": 227.0
+    },
+    {
+      "date": "2026-12-16",
+      "close": 125.5,
+      "volume_lots": 209.0
+    },
+    {
+      "date": "2026-12-17",
+      "close": 127.5,
+      "volume_lots": 182.0
+    },
+    {
+      "date": "2026-12-18",
+      "close": 128.0,
+      "volume_lots": 391.0
+    },
+    {
+      "date": "2026-12-21",
+      "close": 131.0,
+      "volume_lots": 315.0
+    },
+    {
+      "date": "2026-12-22",
+      "close": 135.5,
+      "volume_lots": 464.0
+    },
+    {
+      "date": "2026-12-23",
+      "close": 134.5,
+      "volume_lots": 224.0
+    },
+    {
+      "date": "2026-12-24",
+      "close": 134.5,
+      "volume_lots": 78.0
+    },
+    {
+      "date": "2026-12-28",
+      "close": 132.5,
+      "volume_lots": 158.0
+    },
+    {
+      "date": "2026-12-29",
+      "close": 134.0,
+      "volume_lots": 221.0
+    },
+    {
+      "date": "2026-12-30",
+      "close": 134.5,
+      "volume_lots": 154.0
+    },
+    {
+      "date": "2026-12-31",
+      "close": 138.0,
+      "volume_lots": 527.0
+    }
+  ],
+  "profitability_trend": [
+    {
+      "date": "2024-12-31",
+      "gross_margin": 33.46,
+      "operating_margin": 18.63,
+      "net_margin": 15.41
+    },
+    {
+      "date": "2025-03-31",
+      "gross_margin": 34.92,
+      "operating_margin": 20.21,
+      "net_margin": 16.88
+    },
+    {
+      "date": "2025-06-30",
+      "gross_margin": 32.66,
+      "operating_margin": 17.98,
+      "net_margin": 1.45
+    },
+    {
+      "date": "2025-09-30",
+      "gross_margin": 25.77,
+      "operating_margin": 11.74,
+      "net_margin": 12.52
+    },
+    {
+      "date": "2025-12-31",
+      "gross_margin": 32.06,
+      "operating_margin": 16.88,
+      "net_margin": 17.03
+    },
+    {
+      "date": "2026-03-31",
+      "gross_margin": 33.5,
+      "operating_margin": 18.3,
+      "net_margin": 15.47
+    },
+    {
+      "date": "2026-06-30",
+      "gross_margin": 30.3,
+      "operating_margin": 15.15,
+      "net_margin": 11.21
+    },
+    {
+      "date": "2026-09-30",
+      "gross_margin": 31.72,
+      "operating_margin": 16.75,
+      "net_margin": 13.1
+    }
+  ],
+  "roe_roa_trend": [
+    {
+      "date": "2024-12-31",
+      "roe_pct": 4.25,
+      "roa_pct": 2.47
+    },
+    {
+      "date": "2025-03-31",
+      "roe_pct": 4.2,
+      "roa_pct": 2.48
+    },
+    {
+      "date": "2025-06-30",
+      "roe_pct": 0.39,
+      "roa_pct": 0.24
+    },
+    {
+      "date": "2025-09-30",
+      "roe_pct": 2.92,
+      "roa_pct": 1.77
+    },
+    {
+      "date": "2025-12-31",
+      "roe_pct": 4.27,
+      "roa_pct": 2.6
+    },
+    {
+      "date": "2026-03-31",
+      "roe_pct": 3.55,
+      "roa_pct": 2.19
+    },
+    {
+      "date": "2026-06-30",
+      "roe_pct": 2.72,
+      "roa_pct": 1.62
+    },
+    {
+      "date": "2026-09-30",
+      "roe_pct": 3.27,
+      "roa_pct": 1.92
+    }
+  ],
+  "inventory_trend": [
+    {
+      "date": "2024-12-31",
+      "inventory_k": 6085841.0,
+      "inventory_days": 156.6
+    },
+    {
+      "date": "2025-03-31",
+      "inventory_k": 6287037.0,
+      "inventory_days": 175.4
+    },
+    {
+      "date": "2025-06-30",
+      "inventory_k": 6074908.0,
+      "inventory_days": 161.8
+    },
+    {
+      "date": "2025-09-30",
+      "inventory_k": 6444330.0,
+      "inventory_days": 175.8
+    },
+    {
+      "date": "2025-12-31",
+      "inventory_k": 6678959.0,
+      "inventory_days": 177.2
+    },
+    {
+      "date": "2026-03-31",
+      "inventory_k": 7101725.0,
+      "inventory_days": 203.1
+    },
+    {
+      "date": "2026-06-30",
+      "inventory_k": 7268566.0,
+      "inventory_days": 192.4
+    },
+    {
+      "date": "2026-09-30",
+      "inventory_k": 7469929.0,
+      "inventory_days": 190.3
+    }
+  ],
   "inst_summary_20d": {
-    "foreign_net_lots": 0,
-    "trust_net_lots": 0,
-    "dealer_net_lots": 0
+    "foreign_net_lots": 1313.0,
+    "trust_net_lots": 0.0,
+    "dealer_net_lots": -6.0
   },
-  "price_volume_history": [],
-  "profitability_trend": [],
-  "roe_roa_trend": [],
-  "inventory_trend": [],
-  "revenue_12m": [],
-  "assets_trend": [],
-  "bs_latest": [],
-  "pe_pb_band": [],
-  "cf_summary": [],
+  "inst_daily_history": [
+    {
+      "date": "2026-12-03",
+      "foreign_net_lots": 26.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": 1.0
+    },
+    {
+      "date": "2026-12-04",
+      "foreign_net_lots": 12.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": -2.0
+    },
+    {
+      "date": "2026-12-07",
+      "foreign_net_lots": -45.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": -8.0
+    },
+    {
+      "date": "2026-12-08",
+      "foreign_net_lots": 41.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": -4.0
+    },
+    {
+      "date": "2026-12-09",
+      "foreign_net_lots": 23.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": -3.0
+    },
+    {
+      "date": "2026-12-10",
+      "foreign_net_lots": 115.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": 0.0
+    },
+    {
+      "date": "2026-12-11",
+      "foreign_net_lots": 222.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": -6.0
+    },
+    {
+      "date": "2026-12-14",
+      "foreign_net_lots": 89.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": 0.0
+    },
+    {
+      "date": "2026-12-15",
+      "foreign_net_lots": -11.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": -3.0
+    },
+    {
+      "date": "2026-12-16",
+      "foreign_net_lots": 21.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": 2.0
+    },
+    {
+      "date": "2026-12-17",
+      "foreign_net_lots": 65.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": -0.0
+    },
+    {
+      "date": "2026-12-18",
+      "foreign_net_lots": 90.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": 7.0
+    },
+    {
+      "date": "2026-12-21",
+      "foreign_net_lots": 162.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": 7.0
+    },
+    {
+      "date": "2026-12-22",
+      "foreign_net_lots": 260.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": 1.0
+    },
+    {
+      "date": "2026-12-23",
+      "foreign_net_lots": 11.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": -2.0
+    },
+    {
+      "date": "2026-12-24",
+      "foreign_net_lots": 6.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": -0.0
+    },
+    {
+      "date": "2026-12-28",
+      "foreign_net_lots": -32.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": 0.0
+    },
+    {
+      "date": "2026-12-29",
+      "foreign_net_lots": 6.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": -8.0
+    },
+    {
+      "date": "2026-12-30",
+      "foreign_net_lots": 61.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": -1.0
+    },
+    {
+      "date": "2026-12-31",
+      "foreign_net_lots": 191.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": 13.0
+    }
+  ],
+  "revenue_12m": [
+    {
+      "period": "2025/12",
+      "revenue_k": 1806192.0,
+      "mom_pct": 11.07,
+      "yoy_pct": null
+    },
+    {
+      "period": "2026/01",
+      "revenue_k": 1629144.0,
+      "mom_pct": -9.8,
+      "yoy_pct": null
+    },
+    {
+      "period": "2026/02",
+      "revenue_k": 1530123.0,
+      "mom_pct": -6.08,
+      "yoy_pct": null
+    },
+    {
+      "period": "2026/03",
+      "revenue_k": 1573713.0,
+      "mom_pct": 2.85,
+      "yoy_pct": null
+    },
+    {
+      "period": "2026/04",
+      "revenue_k": 1708058.0,
+      "mom_pct": 8.54,
+      "yoy_pct": null
+    },
+    {
+      "period": "2026/05",
+      "revenue_k": 1601560.0,
+      "mom_pct": -6.24,
+      "yoy_pct": null
+    },
+    {
+      "period": "2026/06",
+      "revenue_k": 1599261.0,
+      "mom_pct": -0.14,
+      "yoy_pct": null
+    },
+    {
+      "period": "2026/07",
+      "revenue_k": 1728233.0,
+      "mom_pct": 8.06,
+      "yoy_pct": 24.28
+    },
+    {
+      "period": "2026/08",
+      "revenue_k": 1782033.0,
+      "mom_pct": 3.11,
+      "yoy_pct": 28.25
+    },
+    {
+      "period": "2026/09",
+      "revenue_k": 1688158.0,
+      "mom_pct": -5.27,
+      "yoy_pct": 4.18
+    },
+    {
+      "period": "2026/10",
+      "revenue_k": 1929917.0,
+      "mom_pct": 14.32,
+      "yoy_pct": 20.08
+    },
+    {
+      "period": "2026/11",
+      "revenue_k": 1935379.0,
+      "mom_pct": 0.28,
+      "yoy_pct": 19.01
+    }
+  ],
+  "assets_trend": [
+    {
+      "date": "2025-06-30",
+      "total_assets_k": 31601071.0,
+      "total_liab_k": 12674486.0,
+      "inventory_k": 6074908.0,
+      "cash_k": 3600323.0
+    },
+    {
+      "date": "2025-09-30",
+      "total_assets_k": 31493950.0,
+      "total_liab_k": 11981149.0,
+      "inventory_k": 6444330.0,
+      "cash_k": 3385717.0
+    },
+    {
+      "date": "2025-12-31",
+      "total_assets_k": 32836762.0,
+      "total_liab_k": 12432727.0,
+      "inventory_k": 6678959.0,
+      "cash_k": 3641729.0
+    },
+    {
+      "date": "2026-03-31",
+      "total_assets_k": 33504289.0,
+      "total_liab_k": 12358666.0,
+      "inventory_k": 7101725.0,
+      "cash_k": 3981949.0
+    },
+    {
+      "date": "2026-06-30",
+      "total_assets_k": 33821885.0,
+      "total_liab_k": 13208337.0,
+      "inventory_k": 7268566.0,
+      "cash_k": 3270291.0
+    },
+    {
+      "date": "2026-09-30",
+      "total_assets_k": 35145980.0,
+      "total_liab_k": 13854500.0,
+      "inventory_k": 7469929.0,
+      "cash_k": 3923486.0
+    }
+  ],
+  "bs_latest": [
+    {
+      "name": "現金及約當現金",
+      "date": "2026-09-30",
+      "value_k": 3923486.0
+    },
+    {
+      "name": "現金及約當現金",
+      "date": "2026-09-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "按攤銷後成本衡量之金融資產－流動",
+      "date": "2026-09-30",
+      "value_k": 773185.0
+    },
+    {
+      "name": "按攤銷後成本衡量之金融資產－流動",
+      "date": "2026-09-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "應收票據淨額",
+      "date": "2026-09-30",
+      "value_k": 405580.0
+    },
+    {
+      "name": "應收票據淨額",
+      "date": "2026-09-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "其他應收款淨額",
+      "date": "2026-09-30",
+      "value_k": 139557.0
+    },
+    {
+      "name": "其他應收款淨額",
+      "date": "2026-09-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "應收帳款淨額",
+      "date": "2026-09-30",
+      "value_k": 3513986.0
+    },
+    {
+      "name": "應收帳款淨額",
+      "date": "2026-09-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "存貨",
+      "date": "2026-09-30",
+      "value_k": 7469929.0
+    },
+    {
+      "name": "存貨",
+      "date": "2026-09-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "其他流動資產",
+      "date": "2026-09-30",
+      "value_k": 206697.0
+    },
+    {
+      "name": "其他流動資產",
+      "date": "2026-09-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "流動資產合計",
+      "date": "2026-09-30",
+      "value_k": 16577429.0
+    },
+    {
+      "name": "流動資產合計",
+      "date": "2026-09-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "不動產、廠房及設備",
+      "date": "2026-09-30",
+      "value_k": 13451283.0
+    },
+    {
+      "name": "不動產、廠房及設備",
+      "date": "2026-09-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "使用權資產",
+      "date": "2026-09-30",
+      "value_k": 842013.0
+    },
+    {
+      "name": "使用權資產",
+      "date": "2026-09-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "無形資產",
+      "date": "2026-09-30",
+      "value_k": 147356.0
+    },
+    {
+      "name": "無形資產",
+      "date": "2026-09-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "遞延所得稅資產",
+      "date": "2026-09-30",
+      "value_k": 1206150.0
+    },
+    {
+      "name": "遞延所得稅資產",
+      "date": "2026-09-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "其他非流動資產",
+      "date": "2026-09-30",
+      "value_k": 2545794.0
+    },
+    {
+      "name": "其他非流動資產",
+      "date": "2026-09-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "非流動資產合計",
+      "date": "2026-09-30",
+      "value_k": 18568551.0
+    },
+    {
+      "name": "非流動資產合計",
+      "date": "2026-09-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "資產總額",
+      "date": "2026-09-30",
+      "value_k": 35145980.0
+    },
+    {
+      "name": "資產總額",
+      "date": "2026-09-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "短期借款",
+      "date": "2026-09-30",
+      "value_k": 2716814.0
+    },
+    {
+      "name": "短期借款",
+      "date": "2026-09-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "應付帳款",
+      "date": "2026-09-30",
+      "value_k": 1980343.0
+    },
+    {
+      "name": "應付帳款",
+      "date": "2026-09-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "其他應付款",
+      "date": "2026-09-30",
+      "value_k": 2329199.0
+    },
+    {
+      "name": "其他應付款",
+      "date": "2026-09-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "本期所得稅負債",
+      "date": "2026-09-30",
+      "value_k": 836282.0
+    },
+    {
+      "name": "本期所得稅負債",
+      "date": "2026-09-30",
+      "value_k": 0.0
+    },
+    {
+      "name": "其他流動負債",
+      "date": "2026-09-30",
+      "value_k": 1113287.0
+    },
+    {
+      "name": "其他流動負債",
+      "date": "2026-09-30",
+      "value_k": 0.0
+    }
+  ],
+  "pe_pb_band": [
+    {
+      "date": "2026-10-05",
+      "pe": 8.36,
+      "pb": 1.12,
+      "yield": 4.8
+    },
+    {
+      "date": "2026-10-06",
+      "pe": 8.33,
+      "pb": 1.11,
+      "yield": 4.81
+    },
+    {
+      "date": "2026-10-07",
+      "pe": 8.49,
+      "pb": 1.13,
+      "yield": 4.73
+    },
+    {
+      "date": "2026-10-08",
+      "pe": 8.43,
+      "pb": 1.13,
+      "yield": 4.76
+    },
+    {
+      "date": "2026-10-12",
+      "pe": 8.33,
+      "pb": 1.11,
+      "yield": 4.81
+    },
+    {
+      "date": "2026-10-13",
+      "pe": 8.36,
+      "pb": 1.12,
+      "yield": 4.8
+    },
+    {
+      "date": "2026-10-14",
+      "pe": 8.4,
+      "pb": 1.12,
+      "yield": 4.78
+    },
+    {
+      "date": "2026-10-15",
+      "pe": 8.49,
+      "pb": 1.13,
+      "yield": 4.73
+    },
+    {
+      "date": "2026-10-16",
+      "pe": 8.52,
+      "pb": 1.14,
+      "yield": 4.71
+    },
+    {
+      "date": "2026-10-19",
+      "pe": 8.4,
+      "pb": 1.12,
+      "yield": 4.78
+    },
+    {
+      "date": "2026-10-20",
+      "pe": 8.33,
+      "pb": 1.11,
+      "yield": 4.81
+    },
+    {
+      "date": "2026-10-21",
+      "pe": 8.18,
+      "pb": 1.09,
+      "yield": 4.91
+    },
+    {
+      "date": "2026-10-22",
+      "pe": 8.3,
+      "pb": 1.11,
+      "yield": 4.83
+    },
+    {
+      "date": "2026-10-27",
+      "pe": 8.46,
+      "pb": 1.13,
+      "yield": 4.74
+    },
+    {
+      "date": "2026-10-28",
+      "pe": 8.4,
+      "pb": 1.12,
+      "yield": 4.78
+    },
+    {
+      "date": "2026-10-29",
+      "pe": 8.46,
+      "pb": 1.13,
+      "yield": 4.74
+    },
+    {
+      "date": "2026-10-30",
+      "pe": 8.24,
+      "pb": 1.1,
+      "yield": 4.87
+    },
+    {
+      "date": "2026-11-02",
+      "pe": 8.24,
+      "pb": 1.1,
+      "yield": 4.87
+    },
+    {
+      "date": "2026-11-03",
+      "pe": 8.15,
+      "pb": 1.09,
+      "yield": 4.92
+    },
+    {
+      "date": "2026-11-04",
+      "pe": 8.06,
+      "pb": 1.08,
+      "yield": 4.98
+    },
+    {
+      "date": "2026-11-05",
+      "pe": 8.12,
+      "pb": 1.09,
+      "yield": 4.94
+    },
+    {
+      "date": "2026-11-06",
+      "pe": 7.9,
+      "pb": 1.06,
+      "yield": 5.08
+    },
+    {
+      "date": "2026-11-09",
+      "pe": 8.06,
+      "pb": 1.08,
+      "yield": 4.98
+    },
+    {
+      "date": "2026-11-10",
+      "pe": 7.96,
+      "pb": 1.06,
+      "yield": 5.04
+    },
+    {
+      "date": "2026-11-11",
+      "pe": 8.27,
+      "pb": 1.11,
+      "yield": 4.85
+    },
+    {
+      "date": "2026-11-12",
+      "pe": 8.18,
+      "pb": 1.09,
+      "yield": 4.91
+    },
+    {
+      "date": "2026-11-13",
+      "pe": 7.86,
+      "pb": 1.06,
+      "yield": 4.89
+    },
+    {
+      "date": "2026-11-16",
+      "pe": 7.83,
+      "pb": 1.06,
+      "yield": 4.91
+    },
+    {
+      "date": "2026-11-17",
+      "pe": 7.77,
+      "pb": 1.05,
+      "yield": 4.94
+    },
+    {
+      "date": "2026-11-18",
+      "pe": 7.65,
+      "pb": 1.03,
+      "yield": 5.02
+    },
+    {
+      "date": "2026-11-19",
+      "pe": 7.59,
+      "pb": 1.03,
+      "yield": 5.06
+    },
+    {
+      "date": "2026-11-20",
+      "pe": 7.12,
+      "pb": 0.96,
+      "yield": 5.39
+    },
+    {
+      "date": "2026-11-23",
+      "pe": 7.06,
+      "pb": 0.95,
+      "yield": 5.44
+    },
+    {
+      "date": "2026-11-24",
+      "pe": 7.44,
+      "pb": 1.01,
+      "yield": 5.16
+    },
+    {
+      "date": "2026-11-25",
+      "pe": 7.18,
+      "pb": 0.97,
+      "yield": 5.35
+    },
+    {
+      "date": "2026-11-26",
+      "pe": 7.29,
+      "pb": 0.99,
+      "yield": 5.26
+    },
+    {
+      "date": "2026-11-27",
+      "pe": 7.38,
+      "pb": 1.0,
+      "yield": 5.2
+    },
+    {
+      "date": "2026-11-30",
+      "pe": 7.32,
+      "pb": 0.99,
+      "yield": 5.24
+    },
+    {
+      "date": "2026-12-01",
+      "pe": 7.5,
+      "pb": 1.01,
+      "yield": 5.12
+    },
+    {
+      "date": "2026-12-02",
+      "pe": 7.35,
+      "pb": 0.99,
+      "yield": 5.22
+    },
+    {
+      "date": "2026-12-03",
+      "pe": 7.38,
+      "pb": 1.0,
+      "yield": 5.2
+    },
+    {
+      "date": "2026-12-04",
+      "pe": 7.35,
+      "pb": 0.99,
+      "yield": 5.22
+    },
+    {
+      "date": "2026-12-07",
+      "pe": 7.21,
+      "pb": 0.97,
+      "yield": 5.33
+    },
+    {
+      "date": "2026-12-08",
+      "pe": 7.38,
+      "pb": 1.0,
+      "yield": 5.2
+    },
+    {
+      "date": "2026-12-09",
+      "pe": 7.41,
+      "pb": 1.0,
+      "yield": 5.18
+    },
+    {
+      "date": "2026-12-10",
+      "pe": 7.53,
+      "pb": 1.02,
+      "yield": 5.1
+    },
+    {
+      "date": "2026-12-11",
+      "pe": 7.47,
+      "pb": 1.01,
+      "yield": 5.14
+    },
+    {
+      "date": "2026-12-14",
+      "pe": 7.56,
+      "pb": 1.02,
+      "yield": 5.08
+    },
+    {
+      "date": "2026-12-15",
+      "pe": 7.44,
+      "pb": 1.01,
+      "yield": 5.16
+    },
+    {
+      "date": "2026-12-16",
+      "pe": 7.41,
+      "pb": 1.0,
+      "yield": 5.18
+    },
+    {
+      "date": "2026-12-17",
+      "pe": 7.53,
+      "pb": 1.02,
+      "yield": 5.1
+    },
+    {
+      "date": "2026-12-18",
+      "pe": 7.56,
+      "pb": 1.02,
+      "yield": 5.08
+    },
+    {
+      "date": "2026-12-21",
+      "pe": 7.74,
+      "pb": 1.05,
+      "yield": 4.96
+    },
+    {
+      "date": "2026-12-22",
+      "pe": 8.0,
+      "pb": 1.08,
+      "yield": 4.8
+    },
+    {
+      "date": "2026-12-23",
+      "pe": 7.94,
+      "pb": 1.07,
+      "yield": 4.83
+    },
+    {
+      "date": "2026-12-24",
+      "pe": 7.94,
+      "pb": 1.07,
+      "yield": 4.83
+    },
+    {
+      "date": "2026-12-28",
+      "pe": 7.83,
+      "pb": 1.06,
+      "yield": 4.91
+    },
+    {
+      "date": "2026-12-29",
+      "pe": 7.91,
+      "pb": 1.07,
+      "yield": 4.85
+    },
+    {
+      "date": "2026-12-30",
+      "pe": 7.94,
+      "pb": 1.07,
+      "yield": 4.83
+    },
+    {
+      "date": "2026-12-31",
+      "pe": 8.15,
+      "pb": 1.1,
+      "yield": 4.71
+    }
+  ],
+  "cf_summary": [
+    {
+      "date": "2025-06-30",
+      "ocf_k": 2361560.0,
+      "icf_k": -1055931.0,
+      "fcf_k": 1305629.0
+    },
+    {
+      "date": "2025-09-30",
+      "ocf_k": 3400771.0,
+      "icf_k": -1360180.0,
+      "fcf_k": 2040591.0
+    },
+    {
+      "date": "2025-12-31",
+      "ocf_k": 4129887.0,
+      "icf_k": -1903776.0,
+      "fcf_k": 2226111.0
+    },
+    {
+      "date": "2026-03-31",
+      "ocf_k": 1315587.0,
+      "icf_k": -712801.0,
+      "fcf_k": 602786.0
+    },
+    {
+      "date": "2026-06-30",
+      "ocf_k": 2636082.0,
+      "icf_k": -1741933.0,
+      "fcf_k": 894149.0
+    },
+    {
+      "date": "2026-09-30",
+      "ocf_k": 3596195.0,
+      "icf_k": -2118960.0,
+      "fcf_k": 1477235.0
+    }
+  ],
   "financial_statements": {
     "income_quarterly": {
-      "periods": [],
-      "rows": []
+      "periods": [
+        "2024-12-31",
+        "2025-03-31",
+        "2025-06-30",
+        "2025-09-30",
+        "2025-12-31",
+        "2026-03-31",
+        "2026-06-30",
+        "2026-09-30"
+      ],
+      "rows": [
+        {
+          "type": "OtherComprehensiveIncome",
+          "name": "其他綜合損益（淨額）",
+          "values": [
+            871.0,
+            5248.0,
+            -89853.0,
+            30212.0,
+            36153.0,
+            7942.0,
+            -2514.0,
+            1501.0
+          ]
+        },
+        {
+          "type": "TAX",
+          "name": "所得稅費用（利益）",
+          "values": [
+            184193.0,
+            230555.0,
+            39780.0,
+            136199.0,
+            191502.0,
+            217734.0,
+            171327.0,
+            173859.0
+          ]
+        },
+        {
+          "type": "IncomeAfterTaxes",
+          "name": "本期淨利（淨損）",
+          "values": [
+            813303.0,
+            833763.0,
+            75686.0,
+            556004.0,
+            855081.0,
+            733646.0,
+            548246.0,
+            676431.0
+          ]
+        },
+        {
+          "type": "TotalConsolidatedProfitForThePeriod",
+          "name": "本期綜合損益總額",
+          "values": [
+            814174.0,
+            839011.0,
+            -14167.0,
+            586216.0,
+            891234.0,
+            741588.0,
+            545732.0,
+            677932.0
+          ]
+        },
+        {
+          "type": "EquityAttributableToOwnersOfParent",
+          "name": "淨利（淨損）歸屬於母公司業主",
+          "values": [
+            810252.0,
+            836464.0,
+            72935.0,
+            556663.0,
+            850450.0,
+            732007.0,
+            546595.0,
+            678175.0
+          ]
+        },
+        {
+          "type": "NoncontrollingInterests",
+          "name": "淨利（淨損）歸屬於非控制權益",
+          "values": [
+            3051.0,
+            -2701.0,
+            2751.0,
+            -659.0,
+            4631.0,
+            1639.0,
+            1651.0,
+            -1744.0
+          ]
+        },
+        {
+          "type": "OperatingIncome",
+          "name": "營業利益（損失）",
+          "values": [
+            979693.0,
+            1001983.0,
+            901814.0,
+            521968.0,
+            843104.0,
+            866034.0,
+            738896.0,
+            866869.0
+          ]
+        },
+        {
+          "type": "TotalNonoperatingIncomeAndExpense",
+          "name": "營業外收入及支出",
+          "values": [
+            17803.0,
+            62335.0,
+            -786348.0,
+            170235.0,
+            203479.0,
+            85346.0,
+            -19323.0,
+            -16579.0
+          ]
+        },
+        {
+          "type": "CostOfGoodsSold",
+          "name": "營業成本",
+          "values": [
+            3498676.0,
+            3225663.0,
+            3378498.0,
+            3299666.0,
+            3393119.0,
+            3147115.0,
+            3399868.0,
+            3533380.0
+          ]
+        },
+        {
+          "type": "Revenue",
+          "name": "營業收入",
+          "values": [
+            5258259.0,
+            4956666.0,
+            5016805.0,
+            4445132.0,
+            4994112.0,
+            4732845.0,
+            4877541.0,
+            5175046.0
+          ]
+        },
+        {
+          "type": "GrossProfit",
+          "name": "營業毛利（毛損）",
+          "values": [
+            1759583.0,
+            1731003.0,
+            1638307.0,
+            1145466.0,
+            1600993.0,
+            1585730.0,
+            1477673.0,
+            1641666.0
+          ]
+        },
+        {
+          "type": "OperatingExpenses",
+          "name": "營業費用",
+          "values": [
+            779890.0,
+            729020.0,
+            736493.0,
+            623498.0,
+            757889.0,
+            719696.0,
+            738777.0,
+            774797.0
+          ]
+        },
+        {
+          "type": "PreTaxIncome",
+          "name": "稅前淨利（淨損）",
+          "values": [
+            997496.0,
+            1064318.0,
+            115466.0,
+            692203.0,
+            1046583.0,
+            951380.0,
+            719573.0,
+            850290.0
+          ]
+        },
+        {
+          "type": "ComprehensiveIncomeConsolidatedNetIncomeAttributedNonControllingInterest",
+          "name": "綜合損益總額歸屬於非控制權益",
+          "values": [
+            8208.0,
+            -292.0,
+            -56437.0,
+            20660.0,
+            25488.0,
+            18734.0,
+            5288.0,
+            4097.0
+          ]
+        },
+        {
+          "type": "IncomeFromContinuingOperations",
+          "name": "繼續營業單位本期淨利（淨損）",
+          "values": [
+            813303.0,
+            833763.0,
+            75686.0,
+            556004.0,
+            855081.0,
+            733646.0,
+            548246.0,
+            676431.0
+          ]
+        },
+        {
+          "type": "EPS",
+          "name": "基本每股盈餘",
+          "values": [
+            4.88,
+            5.04,
+            0.44,
+            3.36,
+            5.13,
+            4.41,
+            3.3,
+            4.09
+          ]
+        },
+        {
+          "type": "ComprehensiveIncomeAttributableToOwnersOfParent",
+          "name": "綜合損益總額歸屬於母公司業主",
+          "values": [
+            805966.0,
+            839303.0,
+            42270.0,
+            565556.0,
+            865746.0,
+            722854.0,
+            540444.0,
+            673835.0
+          ]
+        }
+      ]
     },
     "income_annual": {
-      "periods": [],
-      "rows": []
+      "periods": [
+        "2023 YTD (1季)",
+        "2024年",
+        "2025年",
+        "2026 YTD (3季)"
+      ],
+      "rows": [
+        {
+          "type": "OtherComprehensiveIncome",
+          "name": "其他綜合損益（淨額）",
+          "values": [
+            3453.0,
+            32025.0,
+            -18240.0,
+            6929.0
+          ]
+        },
+        {
+          "type": "TAX",
+          "name": "所得稅費用（利益）",
+          "values": [
+            115664.0,
+            914891.0,
+            598036.0,
+            562920.0
+          ]
+        },
+        {
+          "type": "IncomeAfterTaxes",
+          "name": "本期淨利（淨損）",
+          "values": [
+            645069.0,
+            3155996.0,
+            2320534.0,
+            1958323.0
+          ]
+        },
+        {
+          "type": "TotalConsolidatedProfitForThePeriod",
+          "name": "本期綜合損益總額",
+          "values": [
+            648522.0,
+            3188021.0,
+            2302294.0,
+            1965252.0
+          ]
+        },
+        {
+          "type": "EquityAttributableToOwnersOfParent",
+          "name": "淨利（淨損）歸屬於母公司業主",
+          "values": [
+            635516.0,
+            3147645.0,
+            2316512.0,
+            1956777.0
+          ]
+        },
+        {
+          "type": "NoncontrollingInterests",
+          "name": "淨利（淨損）歸屬於非控制權益",
+          "values": [
+            9553.0,
+            8351.0,
+            4022.0,
+            1546.0
+          ]
+        },
+        {
+          "type": "OperatingIncome",
+          "name": "營業利益（損失）",
+          "values": [
+            803543.0,
+            3915813.0,
+            3268869.0,
+            2471799.0
+          ]
+        },
+        {
+          "type": "TotalNonoperatingIncomeAndExpense",
+          "name": "營業外收入及支出",
+          "values": [
+            -42810.0,
+            155074.0,
+            -350299.0,
+            49444.0
+          ]
+        },
+        {
+          "type": "CostOfGoodsSold",
+          "name": "營業成本",
+          "values": [
+            3372417.0,
+            13289757.0,
+            13296946.0,
+            10080363.0
+          ]
+        },
+        {
+          "type": "Revenue",
+          "name": "營業收入",
+          "values": [
+            4971704.0,
+            20156074.0,
+            19412715.0,
+            14785432.0
+          ]
+        },
+        {
+          "type": "GrossProfit",
+          "name": "營業毛利（毛損）",
+          "values": [
+            1599287.0,
+            6866317.0,
+            6115769.0,
+            4705069.0
+          ]
+        },
+        {
+          "type": "OperatingExpenses",
+          "name": "營業費用",
+          "values": [
+            795744.0,
+            2950504.0,
+            2846900.0,
+            2233270.0
+          ]
+        },
+        {
+          "type": "PreTaxIncome",
+          "name": "稅前淨利（淨損）",
+          "values": [
+            760733.0,
+            4070887.0,
+            2918570.0,
+            2521243.0
+          ]
+        },
+        {
+          "type": "ComprehensiveIncomeConsolidatedNetIncomeAttributedNonControllingInterest",
+          "name": "綜合損益總額歸屬於非控制權益",
+          "values": [
+            -7800.0,
+            33334.0,
+            -10581.0,
+            28119.0
+          ]
+        },
+        {
+          "type": "IncomeFromContinuingOperations",
+          "name": "繼續營業單位本期淨利（淨損）",
+          "values": [
+            645069.0,
+            3155996.0,
+            2320534.0,
+            1958323.0
+          ]
+        },
+        {
+          "type": "EPS",
+          "name": "基本每股盈餘",
+          "values": [
+            3.84,
+            18.97,
+            13.97,
+            11.8
+          ]
+        },
+        {
+          "type": "ComprehensiveIncomeAttributableToOwnersOfParent",
+          "name": "綜合損益總額歸屬於母公司業主",
+          "values": [
+            656322.0,
+            3154687.0,
+            2312875.0,
+            1937133.0
+          ]
+        }
+      ]
     },
     "balance_sheet": {
-      "periods": [],
-      "rows": []
+      "periods": [
+        "2025-06-30",
+        "2025-09-30",
+        "2025-12-31",
+        "2026-03-31",
+        "2026-06-30",
+        "2026-09-30"
+      ],
+      "rows": [
+        {
+          "type": "CashAndCashEquivalents",
+          "name": "現金及約當現金",
+          "values": [
+            3600323.0,
+            3385717.0,
+            3641729.0,
+            3981949.0,
+            3270291.0,
+            3923486.0
+          ]
+        },
+        {
+          "type": "FinancialAssetsAtFairvalueThroughOtherComprehensiveIncome",
+          "name": "透過其他綜合損益按公允價值衡量之金融資產－流動",
+          "values": [
+            0.0,
+            0.0,
+            0.0,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "type": "FinancialAssetsAtAmortizedCost",
+          "name": "按攤銷後成本衡量之金融資產－流動",
+          "values": [
+            274219.0,
+            183768.0,
+            294198.0,
+            455740.0,
+            931758.0,
+            773185.0
+          ]
+        },
+        {
+          "type": "BillsReceivableNet",
+          "name": "應收票據淨額",
+          "values": [
+            217240.0,
+            263974.0,
+            322942.0,
+            222226.0,
+            260417.0,
+            405580.0
+          ]
+        },
+        {
+          "type": "OtherReceivable",
+          "name": "其他應收款淨額",
+          "values": [
+            100819.0,
+            117073.0,
+            87196.0,
+            95401.0,
+            109827.0,
+            139557.0
+          ]
+        },
+        {
+          "type": "AccountsReceivableNet",
+          "name": "應收帳款淨額",
+          "values": [
+            3345002.0,
+            3092924.0,
+            3716893.0,
+            3368798.0,
+            3677468.0,
+            3513986.0
+          ]
+        },
+        {
+          "type": "Inventories",
+          "name": "存貨",
+          "values": [
+            6074908.0,
+            6444330.0,
+            6678959.0,
+            7101725.0,
+            7268566.0,
+            7469929.0
+          ]
+        },
+        {
+          "type": "OtherCurrentAssets",
+          "name": "其他流動資產",
+          "values": [
+            145643.0,
+            171903.0,
+            134153.0,
+            188903.0,
+            192384.0,
+            206697.0
+          ]
+        },
+        {
+          "type": "CurrentAssets",
+          "name": "流動資產合計",
+          "values": [
+            13884768.0,
+            13794454.0,
+            15012450.0,
+            15540524.0,
+            15838197.0,
+            16577429.0
+          ]
+        },
+        {
+          "type": "PropertyPlantAndEquipment",
+          "name": "不動產、廠房及設備",
+          "values": [
+            12794021.0,
+            12744191.0,
+            12846757.0,
+            13475165.0,
+            13425207.0,
+            13451283.0
+          ]
+        },
+        {
+          "type": "RightOfUseAsset",
+          "name": "使用權資產",
+          "values": [
+            456862.0,
+            445455.0,
+            430702.0,
+            410245.0,
+            381176.0,
+            842013.0
+          ]
+        },
+        {
+          "type": "IntangibleAssets",
+          "name": "無形資產",
+          "values": [
+            87501.0,
+            94400.0,
+            131605.0,
+            139942.0,
+            139477.0,
+            147356.0
+          ]
+        },
+        {
+          "type": "DeferredTaxAssets",
+          "name": "遞延所得稅資產",
+          "values": [
+            1192902.0,
+            1121796.0,
+            1129055.0,
+            1124957.0,
+            1151695.0,
+            1206150.0
+          ]
+        },
+        {
+          "type": "OtherNoncurrentAssets",
+          "name": "其他非流動資產",
+          "values": [
+            2762468.0,
+            2870990.0,
+            2907367.0,
+            2435587.0,
+            2509221.0,
+            2545794.0
+          ]
+        },
+        {
+          "type": "NoncurrentAssets",
+          "name": "非流動資產合計",
+          "values": [
+            17716303.0,
+            17699496.0,
+            17824312.0,
+            17963765.0,
+            17983688.0,
+            18568551.0
+          ]
+        },
+        {
+          "type": "TotalAssets",
+          "name": "資產總額",
+          "values": [
+            31601071.0,
+            31493950.0,
+            32836762.0,
+            33504289.0,
+            33821885.0,
+            35145980.0
+          ]
+        },
+        {
+          "type": "ShorttermBorrowings",
+          "name": "短期借款",
+          "values": [
+            1064436.0,
+            1145245.0,
+            1584269.0,
+            1597489.0,
+            1320553.0,
+            2716814.0
+          ]
+        },
+        {
+          "type": "AccountsPayable",
+          "name": "應付帳款",
+          "values": [
+            1573174.0,
+            1507771.0,
+            1640856.0,
+            1700528.0,
+            1848679.0,
+            1980343.0
+          ]
+        },
+        {
+          "type": "OtherPayables",
+          "name": "其他應付款",
+          "values": [
+            3937159.0,
+            2427558.0,
+            2281070.0,
+            2145279.0,
+            3329634.0,
+            2329199.0
+          ]
+        },
+        {
+          "type": "CurrentTaxLiabilities",
+          "name": "本期所得稅負債",
+          "values": [
+            464904.0,
+            532079.0,
+            716563.0,
+            917578.0,
+            1069430.0,
+            836282.0
+          ]
+        },
+        {
+          "type": "OtherCurrentLiabilities",
+          "name": "其他流動負債",
+          "values": [
+            3520169.0,
+            4373883.0,
+            4291032.0,
+            4190734.0,
+            1123184.0,
+            1113287.0
+          ]
+        },
+        {
+          "type": "CurrentLiabilities",
+          "name": "流動負債合計",
+          "values": [
+            12250743.0,
+            11569311.0,
+            12022855.0,
+            11970379.0,
+            10387138.0,
+            10801397.0
+          ]
+        },
+        {
+          "type": "LongtermBorrowings",
+          "name": "長期借款",
+          "values": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            2452442.0,
+            2293202.0
+          ]
+        },
+        {
+          "type": "OtherNoncurrentLiabilities",
+          "name": "其他非流動負債",
+          "values": [
+            211248.0,
+            211085.0,
+            211702.0,
+            211758.0,
+            208431.0,
+            204280.0
+          ]
+        },
+        {
+          "type": "NoncurrentLiabilities",
+          "name": "非流動負債合計",
+          "values": [
+            423743.0,
+            411838.0,
+            409872.0,
+            388287.0,
+            2821199.0,
+            3053103.0
+          ]
+        },
+        {
+          "type": "Liabilities",
+          "name": "負債總額",
+          "values": [
+            12674486.0,
+            11981149.0,
+            12432727.0,
+            12358666.0,
+            13208337.0,
+            13854500.0
+          ]
+        },
+        {
+          "type": "OrdinaryShare",
+          "name": "普通股股本",
+          "values": [
+            1658164.0,
+            1658164.0,
+            1658164.0,
+            1658164.0,
+            1658164.0,
+            1658164.0
+          ]
+        },
+        {
+          "type": "CapitalStock",
+          "name": "股本合計",
+          "values": [
+            1658164.0,
+            1658164.0,
+            1658164.0,
+            1658164.0,
+            1658164.0,
+            1658164.0
+          ]
+        },
+        {
+          "type": "CapitalSurplus",
+          "name": "資本公積合計",
+          "values": [
+            2500187.0,
+            2500187.0,
+            2500187.0,
+            2500187.0,
+            2500187.0,
+            2500187.0
+          ]
+        },
+        {
+          "type": "LegalReserve",
+          "name": "法定盈餘公積",
+          "values": [
+            3010388.0,
+            3010388.0,
+            3010388.0,
+            3010388.0,
+            3242280.0,
+            3242280.0
+          ]
+        },
+        {
+          "type": "UnappropriatedRetainedEarningsAaccumulatedDeficit",
+          "name": "未分配盈餘",
+          "values": [
+            11331395.0,
+            11888058.0,
+            12740333.0,
+            13472340.0,
+            12703192.0,
+            13381367.0
+          ]
+        },
+        {
+          "type": "RetainedEarnings",
+          "name": "保留盈餘合計",
+          "values": [
+            14479366.0,
+            15036029.0,
+            15888304.0,
+            16620311.0,
+            16089099.0,
+            16767274.0
+          ]
+        },
+        {
+          "type": "OtherEquityInterest",
+          "name": "其他權益合計",
+          "values": [
+            -165991.0,
+            -157098.0,
+            -143627.0,
+            -152780.0,
+            -158931.0,
+            -163271.0
+          ]
+        },
+        {
+          "type": "EquityAttributableToOwnersOfParent",
+          "name": "歸屬於母公司業主之權益合計",
+          "values": [
+            18471726.0,
+            19037282.0,
+            19903028.0,
+            20625882.0,
+            20088519.0,
+            20762354.0
+          ]
+        },
+        {
+          "type": "NoncontrollingInterests",
+          "name": "非控制權益",
+          "values": [
+            454859.0,
+            475519.0,
+            501007.0,
+            519741.0,
+            525029.0,
+            529126.0
+          ]
+        },
+        {
+          "type": "Equity",
+          "name": "權益總額",
+          "values": [
+            18926585.0,
+            19512801.0,
+            20404035.0,
+            21145623.0,
+            20613548.0,
+            21291480.0
+          ]
+        },
+        {
+          "type": "TotalLiabilitiesEquity",
+          "name": "負債及權益總計",
+          "values": [
+            31601071.0,
+            31493950.0,
+            32836762.0,
+            33504289.0,
+            33821885.0,
+            35145980.0
+          ]
+        },
+        {
+          "type": "NumberOfSharesInEntityHeldByEntityAndByItsSubsidiaries",
+          "name": "母公司暨子公司所持有之母公司庫藏股股數",
+          "values": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "type": "CurrentIncomeTaxAssets",
+          "name": "本期所得稅資產",
+          "values": [
+            16365.0,
+            19351.0,
+            15932.0,
+            1230.0,
+            1524.0,
+            17629.0
+          ]
+        },
+        {
+          "type": "CurrentContractLiabilities",
+          "name": "合約負債",
+          "values": [
+            361823.0,
+            371602.0,
+            452361.0,
+            408529.0,
+            435697.0,
+            460303.0
+          ]
+        },
+        {
+          "type": "LongtermLiabilitiesCurrentPortion",
+          "name": "一年或一營業週期內到期長期負債",
+          "values": [
+            2666300.0,
+            3342860.0,
+            3190148.0,
+            3071517.0,
+            0.0,
+            0.0
+          ]
+        }
+      ]
     },
     "cash_flow": {
-      "periods": [],
-      "rows": []
+      "periods": [
+        "2025-06-30",
+        "2025-09-30",
+        "2025-12-31",
+        "2026-03-31",
+        "2026-06-30",
+        "2026-09-30"
+      ],
+      "rows": [
+        {
+          "type": "Depreciation",
+          "name": "折舊費用",
+          "values": [
+            1094140.0,
+            1626342.0,
+            2156261.0,
+            543594.0,
+            1090601.0,
+            1652094.0
+          ]
+        },
+        {
+          "type": "CashBalancesBeginningOfPeriod",
+          "name": "期初現金及約當現金餘額",
+          "values": [
+            4045910.0,
+            4045910.0,
+            4045910.0,
+            3641729.0,
+            3641729.0,
+            3641729.0
+          ]
+        },
+        {
+          "type": "TotalIncomeLossItems",
+          "name": "收益費損項目合計",
+          "values": [
+            1635477.0,
+            1928906.0,
+            2542497.0,
+            645270.0,
+            1369884.0,
+            2097760.0
+          ]
+        },
+        {
+          "type": "CashFlowsFromOperatingActivities",
+          "name": "營業活動之淨現金流入（流出）",
+          "values": [
+            2361560.0,
+            3400771.0,
+            4129887.0,
+            1315587.0,
+            2636082.0,
+            3596195.0
+          ]
+        },
+        {
+          "type": "CashBalancesIncrease",
+          "name": "本期現金及約當現金增加（減少）數",
+          "values": [
+            -445587.0,
+            -660193.0,
+            -404181.0,
+            340220.0,
+            -371438.0,
+            281757.0
+          ]
+        },
+        {
+          "type": "CashProvidedByInvestingActivities",
+          "name": "投資活動之淨現金流入（流出）",
+          "values": [
+            -1055931.0,
+            -1360180.0,
+            -1903776.0,
+            -712801.0,
+            -1741933.0,
+            -2118960.0
+          ]
+        },
+        {
+          "type": "NetIncomeBeforeTax",
+          "name": "本期稅前淨利（淨損）",
+          "values": [
+            1179784.0,
+            1871987.0,
+            2918570.0,
+            951380.0,
+            1670953.0,
+            2521243.0
+          ]
+        },
+        {
+          "type": "PropertyAndPlantAndEquipment",
+          "name": "取得不動產、廠房及設備",
+          "values": [
+            -142121.0,
+            -184506.0,
+            -183370.0,
+            -38201.0,
+            -134797.0,
+            -238350.0
+          ]
+        },
+        {
+          "type": "CashBalancesEndOfPeriod",
+          "name": "期末現金及約當現金餘額",
+          "values": [
+            3600323.0,
+            3385717.0,
+            3641729.0,
+            3981949.0,
+            3270291.0,
+            3923486.0
+          ]
+        },
+        {
+          "type": "EffectOfExchangeRateChangesOnCashAndCashEquivalents",
+          "name": "匯率變動對現金及約當現金之影響",
+          "values": [
+            -54305.0,
+            -113888.0,
+            -149086.0,
+            -34746.0,
+            -130824.0,
+            -163954.0
+          ]
+        },
+        {
+          "type": "RentalPrincipalRepayments",
+          "name": "租賃本金償還",
+          "values": [
+            -68218.0,
+            -100995.0,
+            -134970.0,
+            -34562.0,
+            -69189.0,
+            -112953.0
+          ]
+        },
+        {
+          "type": "AmortizationExpense",
+          "name": "攤銷費用",
+          "values": [
+            11664.0,
+            16718.0,
+            23154.0,
+            8415.0,
+            16593.0,
+            25474.0
+          ]
+        },
+        {
+          "type": "InterestExpense",
+          "name": "利息費用",
+          "values": [
+            155845.0,
+            221311.0,
+            269192.0,
+            67009.0,
+            138159.0,
+            208861.0
+          ]
+        },
+        {
+          "type": "RepaymentOfLongTermDebt",
+          "name": "償還長期借款",
+          "values": [
+            -3041047.0,
+            -3718703.0,
+            -5376964.0,
+            -695882.0,
+            -3730452.0,
+            -3903897.0
+          ]
+        },
+        {
+          "type": "AccountsPayable",
+          "name": "應付帳款",
+          "values": [
+            -187328.0,
+            -252862.0,
+            -119801.0,
+            59881.0,
+            208003.0,
+            339709.0
+          ]
+        },
+        {
+          "type": "ProceedsFromLongTermDebt",
+          "name": "舉借長期借款",
+          "values": [
+            1385867.0,
+            2663237.0,
+            4066114.0,
+            521912.0,
+            2955909.0,
+            2967597.0
+          ]
+        },
+        {
+          "type": "DecreaseInShortTermLoans",
+          "name": "短期借款減少",
+          "values": [
+            -3869452.0,
+            -4949351.0,
+            -5811912.0,
+            -2270942.0,
+            -3789471.0,
+            -6285254.0
+          ]
+        },
+        {
+          "type": "NetCashInflowFromOperatingActivities",
+          "name": "營業活動之淨現金流入",
+          "values": [
+            2361560.0,
+            3400771.0,
+            4129887.0,
+            1315587.0,
+            2636082.0,
+            3596195.0
+          ]
+        },
+        {
+          "type": "InterestIncome",
+          "name": "利息收入",
+          "values": [
+            -29717.0,
+            -35867.0,
+            -30852.0,
+            -1853.0,
+            -16387.0,
+            -20705.0
+          ]
+        },
+        {
+          "type": "CashFlowsProvidedFromFinancingActivities",
+          "name": "籌資活動之淨現金流入（流出）",
+          "values": [
+            -1696911.0,
+            -2586896.0,
+            -2481206.0,
+            -227820.0,
+            -1134763.0,
+            -1031524.0
+          ]
+        },
+        {
+          "type": "CashReceivedThroughOperations",
+          "name": "營運產生之現金流入（流出）",
+          "values": [
+            3092297.0,
+            4191192.0,
+            4972719.0,
+            1378203.0,
+            2798039.0,
+            4326852.0
+          ]
+        },
+        {
+          "type": "InventoryIncrease",
+          "name": "存貨（增加）減少",
+          "values": [
+            -84181.0,
+            -448436.0,
+            -681441.0,
+            -433425.0,
+            -721742.0,
+            -954174.0
+          ]
+        },
+        {
+          "type": "DecreaseInDepositDeposit",
+          "name": "存出保證金減少",
+          "values": [
+            340.0,
+            340.0,
+            390.0,
+            0.0,
+            3497.0,
+            3511.0
+          ]
+        },
+        {
+          "type": "ReceivableIncrease",
+          "name": "應收帳款（增加）減少",
+          "values": [
+            -53975.0,
+            523216.0,
+            -89353.0,
+            303062.0,
+            42030.0,
+            181271.0
+          ]
+        },
+        {
+          "type": "PayTheInterest",
+          "name": "支付之利息",
+          "values": [
+            -152939.0,
+            -214958.0,
+            -258416.0,
+            -63630.0,
+            -136560.0,
+            -228957.0
+          ]
+        },
+        {
+          "type": "IncomeBeforeIncomeTaxFromContinuingOperations",
+          "name": "繼續營業單位稅前淨利（淨損）",
+          "values": [
+            1179784.0,
+            1871987.0,
+            2918570.0,
+            951380.0,
+            1670953.0,
+            2521243.0
+          ]
+        },
+        {
+          "type": "OtherInvestingActivities",
+          "name": "其他投資活動",
+          "values": [
+            null,
+            0.0,
+            null,
+            null,
+            null,
+            null
+          ]
+        }
+      ]
     }
   }
 }
