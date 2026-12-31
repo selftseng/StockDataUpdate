@@ -1,39 +1,34 @@
 {
   "stock_id": "1587",
-  "updated_at": "2026-12-30 10:47:23",
+  "updated_at": "2026-12-31 10:50:19",
   "source_mode": "finmind_incremental_v9",
   "cache_meta": {
-    "last_price_date": "2026-12-30",
-    "last_per_date": "2026-12-29",
-    "last_sh_date": "2026-12-29",
-    "last_inst_date": "2026-12-30",
-    "last_margin_date": "2026-12-29",
+    "last_price_date": "2026-12-31",
+    "last_per_date": "2026-12-30",
+    "last_sh_date": "2026-12-30",
+    "last_inst_date": "2026-12-31",
+    "last_margin_date": "2026-12-30",
     "last_rev_period": "2026/11",
     "last_fs_quarter": "2026-09-30"
   },
   "auto_metrics": {
     "company_name": "吉茂",
-    "close_price": 16.95,
+    "close_price": 17.25,
     "paid_in_capital_m": 800.6,
     "business_desc": "汽車工業",
     "auto_score": 3.5,
     "pe": null,
-    "pb": 0.84,
+    "pb": 0.85,
     "dividend_yield": null,
     "foreign_pct": 21.05,
-    "margin_ratio": 5.15,
-    "margin_balance_lots": 1030.0,
+    "margin_ratio": 5.12,
+    "margin_balance_lots": 1024.0,
     "inventory_days": 146.9,
     "operating_margin": -0.6,
     "net_margin": -1.8,
     "latest_rev_yoy": 6.93
   },
   "price_volume_history": [
-    {
-      "date": "2026-07-07",
-      "close": 27.8,
-      "volume_lots": 221.0
-    },
     {
       "date": "2026-07-08",
       "close": 27.6,
@@ -628,6 +623,11 @@
       "date": "2026-12-30",
       "close": 16.95,
       "volume_lots": 76.0
+    },
+    {
+      "date": "2026-12-31",
+      "close": 17.25,
+      "volume_lots": 89.0
     }
   ],
   "profitability_trend": [
@@ -765,17 +765,11 @@
     }
   ],
   "inst_summary_20d": {
-    "foreign_net_lots": -141.0,
+    "foreign_net_lots": -112.0,
     "trust_net_lots": 0.0,
-    "dealer_net_lots": 1.0
+    "dealer_net_lots": 0.0
   },
   "inst_daily_history": [
-    {
-      "date": "2026-12-02",
-      "foreign_net_lots": -26.0,
-      "trust_net_lots": 0.0,
-      "dealer_net_lots": 1.0
-    },
     {
       "date": "2026-12-03",
       "foreign_net_lots": -12.0,
@@ -887,6 +881,12 @@
     {
       "date": "2026-12-30",
       "foreign_net_lots": 5.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": 0.0
+    },
+    {
+      "date": "2026-12-31",
+      "foreign_net_lots": 3.0,
       "trust_net_lots": 0.0,
       "dealer_net_lots": 0.0
     }
@@ -1212,12 +1212,6 @@
     }
   ],
   "pe_pb_band": [
-    {
-      "date": "2026-10-01",
-      "pe": 113.57,
-      "pb": 1.18,
-      "yield": 0.0
-    },
     {
       "date": "2026-10-02",
       "pe": 113.57,
@@ -1570,6 +1564,12 @@
       "date": "2026-12-29",
       "pe": null,
       "pb": 0.84,
+      "yield": null
+    },
+    {
+      "date": "2026-12-30",
+      "pe": null,
+      "pb": 0.85,
       "yield": null
     }
   ],

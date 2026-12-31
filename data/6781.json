@@ -1,39 +1,34 @@
 {
   "stock_id": "6781",
-  "updated_at": "2026-12-30 10:45:29",
+  "updated_at": "2026-12-31 10:48:29",
   "source_mode": "finmind_incremental_v9",
   "cache_meta": {
-    "last_price_date": "2026-12-30",
-    "last_per_date": "2026-12-29",
-    "last_sh_date": "2026-12-29",
-    "last_inst_date": "2026-12-30",
-    "last_margin_date": "2026-12-29",
+    "last_price_date": "2026-12-31",
+    "last_per_date": "2026-12-30",
+    "last_sh_date": "2026-12-30",
+    "last_inst_date": "2026-12-31",
+    "last_margin_date": "2026-12-30",
     "last_rev_period": "2026/11",
     "last_fs_quarter": "2026-09-30"
   },
   "auto_metrics": {
     "company_name": "AES-KY",
-    "close_price": 689.0,
+    "close_price": 695.0,
     "paid_in_capital_m": 854.2,
     "business_desc": "電子零組件業",
     "auto_score": 8.7,
-    "pe": 15.19,
+    "pe": 15.17,
     "pb": 3.16,
     "dividend_yield": 2.77,
-    "foreign_pct": 72.41,
-    "margin_ratio": 8.06,
-    "margin_balance_lots": 1721.0,
+    "foreign_pct": 72.32,
+    "margin_ratio": 8.1,
+    "margin_balance_lots": 1729.0,
     "inventory_days": 269.7,
     "operating_margin": 24.55,
     "net_margin": 20.4,
     "latest_rev_yoy": 25.01
   },
   "price_volume_history": [
-    {
-      "date": "2026-07-07",
-      "close": 1175.0,
-      "volume_lots": 1760.0
-    },
     {
       "date": "2026-07-08",
       "close": 1165.0,
@@ -628,6 +623,11 @@
       "date": "2026-12-30",
       "close": 689.0,
       "volume_lots": 240.0
+    },
+    {
+      "date": "2026-12-31",
+      "close": 695.0,
+      "volume_lots": 248.0
     }
   ],
   "profitability_trend": [
@@ -765,17 +765,11 @@
     }
   ],
   "inst_summary_20d": {
-    "foreign_net_lots": 625.0,
+    "foreign_net_lots": 626.0,
     "trust_net_lots": 88.0,
-    "dealer_net_lots": 9.0
+    "dealer_net_lots": 8.0
   },
   "inst_daily_history": [
-    {
-      "date": "2026-12-02",
-      "foreign_net_lots": -15.0,
-      "trust_net_lots": 0.0,
-      "dealer_net_lots": 0.0
-    },
     {
       "date": "2026-12-03",
       "foreign_net_lots": 65.0,
@@ -887,6 +881,12 @@
     {
       "date": "2026-12-30",
       "foreign_net_lots": -1.0,
+      "trust_net_lots": 0.0,
+      "dealer_net_lots": -1.0
+    },
+    {
+      "date": "2026-12-31",
+      "foreign_net_lots": -14.0,
       "trust_net_lots": 0.0,
       "dealer_net_lots": -1.0
     }
@@ -1212,12 +1212,6 @@
     }
   ],
   "pe_pb_band": [
-    {
-      "date": "2026-10-01",
-      "pe": 24.24,
-      "pb": 4.95,
-      "yield": 1.86
-    },
     {
       "date": "2026-10-02",
       "pe": 24.24,
@@ -1569,6 +1563,12 @@
     {
       "date": "2026-12-29",
       "pe": 15.19,
+      "pb": 3.16,
+      "yield": 2.77
+    },
+    {
+      "date": "2026-12-30",
+      "pe": 15.17,
       "pb": 3.16,
       "yield": 2.77
     }

@@ -1,39 +1,34 @@
 {
   "stock_id": "1303",
-  "updated_at": "2026-12-30 10:52:20",
+  "updated_at": "2026-12-31 10:55:03",
   "source_mode": "finmind_incremental_v9",
   "cache_meta": {
-    "last_price_date": "2026-12-30",
-    "last_per_date": "2026-12-29",
-    "last_sh_date": "2026-12-29",
-    "last_inst_date": "2026-12-30",
-    "last_margin_date": "2026-12-29",
+    "last_price_date": "2026-12-31",
+    "last_per_date": "2026-12-30",
+    "last_sh_date": "2026-12-30",
+    "last_inst_date": "2026-12-31",
+    "last_margin_date": "2026-12-30",
     "last_rev_period": "2026/11",
     "last_fs_quarter": "2026-09-30"
   },
   "auto_metrics": {
     "company_name": "南亞",
-    "close_price": 194.0,
+    "close_price": 181.5,
     "paid_in_capital_m": 79308.2,
     "business_desc": "塑膠工業",
     "auto_score": 8.7,
-    "pe": 17.77,
-    "pb": 2.83,
-    "dividend_yield": 0.42,
-    "foreign_pct": 29.33,
-    "margin_ratio": 1.85,
-    "margin_balance_lots": 36733.0,
+    "pe": 18.15,
+    "pb": 2.89,
+    "dividend_yield": 0.41,
+    "foreign_pct": 29.41,
+    "margin_ratio": 1.84,
+    "margin_balance_lots": 36401.0,
     "inventory_days": 74.9,
     "operating_margin": 19.13,
     "net_margin": 40.62,
     "latest_rev_yoy": 80.46
   },
   "price_volume_history": [
-    {
-      "date": "2026-07-07",
-      "close": 166.5,
-      "volume_lots": 35964.0
-    },
     {
       "date": "2026-07-08",
       "close": 182.0,
@@ -628,6 +623,11 @@
       "date": "2026-12-30",
       "close": 194.0,
       "volume_lots": 45351.0
+    },
+    {
+      "date": "2026-12-31",
+      "close": 181.5,
+      "volume_lots": 88191.0
     }
   ],
   "profitability_trend": [
@@ -765,17 +765,11 @@
     }
   ],
   "inst_summary_20d": {
-    "foreign_net_lots": 123500.0,
-    "trust_net_lots": -160702.0,
-    "dealer_net_lots": 13001.0
+    "foreign_net_lots": 116741.0,
+    "trust_net_lots": -169734.0,
+    "dealer_net_lots": 13962.0
   },
   "inst_daily_history": [
-    {
-      "date": "2026-12-02",
-      "foreign_net_lots": -4507.0,
-      "trust_net_lots": 948.0,
-      "dealer_net_lots": -1064.0
-    },
     {
       "date": "2026-12-03",
       "foreign_net_lots": 4463.0,
@@ -889,6 +883,12 @@
       "foreign_net_lots": 6738.0,
       "trust_net_lots": -2968.0,
       "dealer_net_lots": 1183.0
+    },
+    {
+      "date": "2026-12-31",
+      "foreign_net_lots": -11266.0,
+      "trust_net_lots": -8084.0,
+      "dealer_net_lots": -103.0
     }
   ],
   "revenue_12m": [
@@ -1212,12 +1212,6 @@
     }
   ],
   "pe_pb_band": [
-    {
-      "date": "2026-10-01",
-      "pe": 40.97,
-      "pb": 4.22,
-      "yield": 0.31
-    },
     {
       "date": "2026-10-02",
       "pe": 41.94,
@@ -1571,6 +1565,12 @@
       "pe": 17.77,
       "pb": 2.83,
       "yield": 0.42
+    },
+    {
+      "date": "2026-12-30",
+      "pe": 18.15,
+      "pb": 2.89,
+      "yield": 0.41
     }
   ],
   "cf_summary": [

@@ -1,39 +1,34 @@
 {
   "stock_id": "3661",
-  "updated_at": "2026-12-30 10:41:15",
+  "updated_at": "2026-12-31 10:44:23",
   "source_mode": "finmind_incremental_v9",
   "cache_meta": {
-    "last_price_date": "2026-12-30",
-    "last_per_date": "2026-12-29",
-    "last_sh_date": "2026-12-29",
-    "last_inst_date": "2026-12-30",
-    "last_margin_date": "2026-12-29",
+    "last_price_date": "2026-12-31",
+    "last_per_date": "2026-12-30",
+    "last_sh_date": "2026-12-30",
+    "last_inst_date": "2026-12-31",
+    "last_margin_date": "2026-12-30",
     "last_rev_period": "2026/11",
     "last_fs_quarter": "2026-09-30"
   },
   "auto_metrics": {
     "company_name": "世芯-KY",
-    "close_price": 3920.0,
+    "close_price": 3965.0,
     "paid_in_capital_m": 864.1,
     "business_desc": "半導體業",
     "auto_score": 7.4,
-    "pe": 42.67,
-    "pb": 5.22,
-    "dividend_yield": 0.84,
-    "foreign_pct": 52.92,
-    "margin_ratio": 17.1,
-    "margin_balance_lots": 3635.0,
+    "pe": 43.39,
+    "pb": 5.31,
+    "dividend_yield": 0.83,
+    "foreign_pct": 52.77,
+    "margin_ratio": 17.02,
+    "margin_balance_lots": 3617.0,
     "inventory_days": 130.2,
     "operating_margin": 13.93,
     "net_margin": 12.48,
     "latest_rev_yoy": 520.89
   },
   "price_volume_history": [
-    {
-      "date": "2026-07-07",
-      "close": 4035.0,
-      "volume_lots": 1867.0
-    },
     {
       "date": "2026-07-08",
       "close": 4065.0,
@@ -628,6 +623,11 @@
       "date": "2026-12-30",
       "close": 3920.0,
       "volume_lots": 2139.0
+    },
+    {
+      "date": "2026-12-31",
+      "close": 3965.0,
+      "volume_lots": 1823.0
     }
   ],
   "profitability_trend": [
@@ -765,17 +765,11 @@
     }
   ],
   "inst_summary_20d": {
-    "foreign_net_lots": 744.0,
-    "trust_net_lots": 1277.0,
-    "dealer_net_lots": -11.0
+    "foreign_net_lots": 1031.0,
+    "trust_net_lots": 1270.0,
+    "dealer_net_lots": 68.0
   },
   "inst_daily_history": [
-    {
-      "date": "2026-12-02",
-      "foreign_net_lots": -449.0,
-      "trust_net_lots": 155.0,
-      "dealer_net_lots": -90.0
-    },
     {
       "date": "2026-12-03",
       "foreign_net_lots": 87.0,
@@ -889,6 +883,12 @@
       "foreign_net_lots": -131.0,
       "trust_net_lots": 121.0,
       "dealer_net_lots": 25.0
+    },
+    {
+      "date": "2026-12-31",
+      "foreign_net_lots": -162.0,
+      "trust_net_lots": 148.0,
+      "dealer_net_lots": -11.0
     }
   ],
   "revenue_12m": [
@@ -1212,12 +1212,6 @@
     }
   ],
   "pe_pb_band": [
-    {
-      "date": "2026-10-01",
-      "pe": 55.22,
-      "pb": 5.38,
-      "yield": 0.86
-    },
     {
       "date": "2026-10-02",
       "pe": 55.88,
@@ -1571,6 +1565,12 @@
       "pe": 42.67,
       "pb": 5.22,
       "yield": 0.84
+    },
+    {
+      "date": "2026-12-30",
+      "pe": 43.39,
+      "pb": 5.31,
+      "yield": 0.83
     }
   ],
   "cf_summary": [
