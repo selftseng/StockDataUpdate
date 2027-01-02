@@ -24,6 +24,12 @@ on:
         default: "1"
         type: string
 
+      sleep_sec:
+        description: "Sleep seconds between FinMind requests"
+        required: false
+        default: "3"
+        type: string
+
 permissions:
   contents: write
 
