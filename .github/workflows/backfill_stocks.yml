@@ -23,16 +23,6 @@ on:
         required: false
         default: "1"
         type: string
-      force_ids:
-        description: "Comma-separated stock IDs to force refresh (e.g. 2344,6446)"
-        required: false
-        default: ""
-        type: string
-      sleep_sec:
-        description: "Sleep seconds between FinMind requests"
-        required: false
-        default: "3"
-        type: string
 
 permissions:
   contents: write
@@ -63,7 +53,6 @@ jobs:
           BATCH_OFFSET: ${{ inputs.offset || '0' }}
           BATCH_LIMIT: ${{ inputs.limit || '15' }}
           ONLY_PENDING: ${{ inputs.only_pending || '1' }}
-          FORCE_IDS: ${{ inputs.force_ids || '' }}
           FINMIND_SLEEP_SEC: ${{ inputs.sleep_sec || '3' }}
           SKIP_TODAY: "0"
         run: python fetch_dream_report-v9.py
