@@ -1,73 +1,82 @@
-﻿name: Backfill Stock Historical Data
+name: Backfill Stock Historical Data
 
 on:
   workflow_dispatch:
     inputs:
       phase:
-        description: "回填階段 (all / ai_core / electronics / non_ai)"
-        required: true
+        description: "Batch phase (ai_core | electronics | non_ai | all)"
+        required: false
         default: "electronics"
+        type: string
       offset:
-        description: "起始位移 (offset)"
-        required: true
+        description: "Slice start offset"
+        required: false
         default: "0"
+        type: string
       limit:
-        description: "本批上限 (limit)"
-        required: true
-        default: '15'
+        description: "Max stocks per run"
+        required: false
+        default: "15"
+        type: string
       only_pending:
-        description: "僅回填 pending (1/0)"
-        required: true
+        description: "Only process pending stocks unless in force_ids (1 | 0)"
+        required: false
         default: "1"
+        type: string
+      force_ids:
+        description: "Comma-separated stock IDs to force refresh (e.g. 2344,6446)"
+        required: false
+        default: ""
+        type: string
       sleep_sec:
-        description: "請求間隔秒數"
-        required: true
-        default: '3'
+        description: "Sleep seconds between FinMind requests"
+        required: false
+        default: "3"
+        type: string
 
 permissions:
   contents: write
 
+concurrency:
+  group: backfill-stocks-main
+  cancel-in-progress: false
+
 jobs:
   backfill:
-    concurrency:
-      group: backfill-main
-      cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 120
     steps:
-      - name: Checkout repo
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Python
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
 
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          pip install requests
+        run: python -m pip install --upgrade pip && pip install requests
 
-      - name: Run phased backfill (v9 env vars)
+      - name: Run FinMind v9 backfill
         env:
           FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
-          BATCH_PHASE: ${{ inputs.phase }}
-          BATCH_OFFSET: ${{ inputs.offset }}
-          BATCH_LIMIT: ${{ inputs.limit }}
-          ONLY_PENDING: ${{ inputs.only_pending }}
-          FINMIND_SLEEP_SEC: ${{ inputs.sleep_sec }}
+          BATCH_PHASE: ${{ inputs.phase || 'electronics' }}
+          BATCH_OFFSET: ${{ inputs.offset || '0' }}
+          BATCH_LIMIT: ${{ inputs.limit || '15' }}
+          ONLY_PENDING: ${{ inputs.only_pending || '1' }}
+          FORCE_IDS: ${{ inputs.force_ids || '' }}
+          FINMIND_SLEEP_SEC: ${{ inputs.sleep_sec || '3' }}
+          SKIP_TODAY: "0"
         run: python fetch_dream_report-v9.py
 
-      - name: Commit updated data and manifest
+      - name: Commit and push updated data
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/manifest.json data/*.json
-          if git diff --staged --quiet; then
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
             echo "No data changes to commit."
-          else
-            git commit -m "chore(data): backfill ${{ inputs.phase }} (offset=${{ inputs.offset }}, limit=${{ inputs.limit }})"
-            git pull --rebase origin main
-            git push origin main
+            exit 0
           fi
+          git commit -m "chore(data): backfill ${{ env.BATCH_PHASE }} (offset=${{ env.BATCH_OFFSET }}, limit=${{ env.BATCH_LIMIT }})"
+          git pull --rebase origin main
+          git push origin main
